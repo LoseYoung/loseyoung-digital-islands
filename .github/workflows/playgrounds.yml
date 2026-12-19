@@ -19,7 +19,8 @@ concurrency:
 
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    # Playwright 1.55 在 ubuntu-latest 切换至 26.04 后无法安装 Chromium。
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
