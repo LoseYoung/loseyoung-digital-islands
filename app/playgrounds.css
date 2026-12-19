@@ -52,33 +52,28 @@
 .route-stops { position: absolute; left: 18px; right: 18px; bottom: 127px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
 .route-stops .play-control { padding: 10px 4px; font-size: 11px; touch-action: none; user-select: none; cursor: grab; }
 .route-stops .dragging { z-index: 5; cursor: grabbing; background: #354945; border-color: #eadfbc; }
-
-/* 首屏小彩蛋：只有星星按钮接管指针；整张海面仍可滚动、点击原导航。 */
-.star-skipping { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-.star-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.throw-star { position: absolute; left: 82%; top: 12%; transform: translate(-50%, -50%); pointer-events: auto; touch-action: none; user-select: none; width: 76px; height: 76px; border: 0; background: transparent; color: #e5ede4; cursor: grab; border-radius: 50%; padding: 0; }
-.star-glyph { display: inline-block; font-size: 30px; line-height: 1; text-shadow: 0 0 18px #c4dced99; transition: transform .22s; }
-.throw-star:hover .star-glyph { transform: scale(1.2); }
+.star-skipping { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.star-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.throw-star { position: absolute; left: 88%; top: 24%; transform: translate(-50%, -50%); pointer-events: auto; touch-action: none; user-select: none; width: 84px; height: 76px; cursor: grab; display: grid; place-content: center; justify-items: center; gap: 7px; }
+.star-glyph { color: #fff2d6; filter: drop-shadow(0 0 8px #ffdb9d); animation: star-pulse 2.5s ease-in-out infinite alternate; }
+@keyframes star-pulse { from { opacity: .68; transform: scale(.76); } to { opacity: 1; transform: scale(1.1); } }
+.throw-star:hover .star-glyph { filter: drop-shadow(0 0 12px #ffd078); }
 .throw-star[data-dragging="true"] { cursor: grabbing; }
-.throw-star[data-flying="true"] { opacity: .24; cursor: default; }
-.star-label { display: block; font-size: 10px; color: #b0c5cc; margin-top: 8px; letter-spacing: .14em; white-space: nowrap; }
-.star-feedback { position: absolute; right: max(48px, calc((100% - 1580px) / 2)); bottom: 98px; max-width: 300px; margin: 0; padding-left: 15px; border-left: 1px solid #aec8d440; font-size: 11px; line-height: 1.9; color: #bbced7; text-wrap: pretty; }
-@media (max-width: 900px) {
-  .star-feedback { right: 32px; bottom: 92px; max-width: 240px; }
+.throw-star[data-flying="true"] { opacity: .16; cursor: default; }
+.star-label { font-size: .75rem; letter-spacing: .18em; text-shadow: 0 1px 5px #020b15; color: #e8eeff; }
+.throw-star:is([data-dragging="true"],[data-flying="true"]) .star-label { visibility: hidden; }
+.star-feedback { position: absolute; right: var(--gutter); bottom: 23%; max-width: 320px; background: #03101cd9; border-radius: 6px; font-size: .8125rem; line-height: 1.7; color: var(--paper); }
+.star-feedback[data-visible="true"] { padding: 10px 16px; animation: fade-note 6s both; }
+@keyframes fade-note { 0%,72% { opacity:1; } 100% { opacity:0; } }
+@media (max-width: 760px) {
+  .star-skipping { bottom: 39%; }
+  .throw-star { left: 84%; top: max(111px, 26%); }
+  .star-feedback { top: 18%; bottom: auto; left: var(--gutter); max-width: 58%; }
 }
 @media (max-width: 640px) {
-  .collection .playable-cover[data-playing="true"] { min-height: 380px; }
-  .cover-launch { left: 12px; bottom: 12px; padding-inline: 12px; }
   .play-toolbar { padding-inline: 10px; }
   .play-toolbar button { min-height: 44px; }
   .play-controls { bottom: 88px; left: 12px; }
   .play-control { min-height: 44px; }
   .play-status { padding: 22px 12px 12px; font-size: 11px; }
-  .route-stops { bottom: 145px; left: 12px; right: 12px; gap: 5px; }
-  .route-map { height: 48%; top: 63px; }
-  .route-note { top: 60px; left: 12px; }
-  .throw-star { left: 86%; top: 5%; width: 64px; height: 64px; }
-  .star-feedback { right: 18px; bottom: 78px; max-width: 210px; font-size: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .star-glyph { transition: none; } }
-html[data-motion="off"] .star-glyph { transition: none; }

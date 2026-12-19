@@ -469,13 +469,13 @@ export default function FluidCursor() {
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      if (!motionEnabled()) return;
+      if (!motionEnabled() || (event.target instanceof Element && event.target.closest(".hero, .masthead, [data-play-surface]"))) return;
       latestPointer = { x: event.clientX, y: event.clientY, time: performance.now() };
       wake();
     };
 
     const onPointerDown = (event: PointerEvent) => {
-      if (!motionEnabled()) return;
+      if (!motionEnabled() || (event.target instanceof Element && event.target.closest(".hero, .masthead, [data-play-surface]"))) return;
       queuedImpulse = {
         x: clamp(event.clientX / Math.max(window.innerWidth, 1), 0, 1),
         y: clamp(1 - event.clientY / Math.max(window.innerHeight, 1), 0, 1),

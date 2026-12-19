@@ -1,64 +1,54 @@
-export type Island = {
-  id: string;
-  title: string;
-  description: string;
-  name: string;
-  category: string;
-  url: string;
-  cover: string;
-  coverAlt: string;
-};
-
-// Add the next open island here; the catalogue numbers and layout follow the data.
-export const islands: Island[] = [
+export const islands = [
   {
     id: "photos",
-    title: "A Softer Gaze",
-    description: "那些被光线、时间与距离留下的片段。这里收集旅行、城市、自然与偶然相遇的瞬间，不急着解释它们，只让记忆以照片的方式慢慢沉淀。它更像一册持续生长的私人影像档案，也记录着我如何重新看见已经经过的地方。",
     name: "Photos Island",
+    title: ["Photos", "Island"],
+    label: "照片岛",
     category: "Photography",
+    description: "把旅途中偶然遇见的光，收进一册私人影像集。",
     url: "https://photos-island.lzy793222567.chatgpt.site/",
-    cover: "/photos-island.png",
-    coverAlt: "照片岛：星空下的海岸与森林",
+    experiment: "暗房显影",
+    hint: "用光刷擦亮底片，也可以用自己的照片。",
+    coverAlt: "月光下的相机与底片",
   },
   {
     id: "faerie",
-    title: "Another Reality",
-    description: "有些世界并不存在，但在那里停留过的感受是真的。这里保存关于妖精国、角色与旅途的余响，把幻想作品里那些短暂却鲜明的情绪重新编排成一个可以再次进入的空间。它不是单纯复述故事，而是试着留下那些在故事结束之后仍然没有消失的氛围与记忆。",
     name: "Faerie Britain Echoes",
+    title: ["Faerie Britain", "Echoes"],
+    label: "妖精国余响",
     category: "Fantasy / RPG",
+    description: "循着林间的微光，重访妖精国的故事与遗迹。",
     url: "https://faerie-britain-echoes.lzy793222567.chatgpt.site/",
-    cover: "/faerie-britain.png",
-    coverAlt: "妖精国余响：月光森林中的幻想旅程",
+    experiment: "林间符文",
+    hint: "在雾里画下月环、微风和星芒。",
+    coverAlt: "苔藓之间的月亮刻印",
   },
   {
     id: "gridwake",
-    title: "Further Out",
-    description: "在更远的地方，速度、秩序与未知拥有另一套规则。Gridwake 从科幻与 FPS 的节奏出发，把战斗、空间、残存秩序与陌生环境收束成一片更冷、更锋利的数字区域。这里更关注移动、压迫感和世界边缘的张力，让这座岛屿和前两座保持完全不同的呼吸。",
     name: "Gridwake",
+    title: ["Grid", "wake"],
+    label: "栅域余烬",
     category: "Sci-Fi / FPS",
+    description: "穿过沉寂的哨站，在像素战场里寻找最后的信标。",
     url: "https://digital-island-gridwake.lzy793222567.chatgpt.site/",
-    cover: "/gridwake.png",
-    coverAlt: "栅域余烬：像素生存世界",
+    experiment: "六点瞄准",
+    hint: "依次点亮六个靶心，挑战自己的纪录。",
+    coverAlt: "夜色里亮起的环形标靶",
   },
   {
     id: "roamisle",
-    title: "A Journey, in Conversation",
-    description: "有些旅行从真正出发之前就已经开始。RoamIsle 围绕 AI 旅行规划，把目的地灵感、路线整理与途中想法收束在一个更像旅行手账的空间里，让零散的念头逐渐变成可以讨论、调整并真正走出去的旅程。它更关注规划过程本身，让一次出发从工具清单变成一段有脉络的共同创作。",
     name: "RoamIsle",
-    category: "AI Travel / Agent",
+    title: ["Roam", "Isle"],
+    label: "途屿",
+    category: "AI Travel",
+    description: "告诉 AI 你想去哪，一起规划下一段旅程。",
     url: "https://roamisle.lzy793222567.chatgpt.site/",
-    cover: "/roamisle.svg",
-    coverAlt: "途屿 RoamIsle：旅行手账与路线意象封面",
+    experiment: "旅行路线纸",
+    hint: "排好四站的顺序，在月落之前送达一封信。",
+    coverAlt: "海图上摊开的黄铜指南针",
   },
-];
+] as const;
 
-export const forthcoming = [
-  { title: "Not Yet Open", note: "Still taking shape." },
-  { title: "To Be Named", note: "Reserved for a future island." },
-  { title: "Forthcoming", note: "Awaiting its first horizon." },
-];
-
-export function catalogueNumber(index: number) {
-  return String(index + 1).padStart(2, "0");
-}
+export type Island = (typeof islands)[number];
+export const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+export const sceneUrl = (id: Island["id"]) => `${basePath}/nocturnes/${id}.webp`;

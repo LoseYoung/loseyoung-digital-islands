@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PLAY_EVENT } from "./play/runtime";
 import { watchPause, type PlaySession } from "./play/session";
+import { Icon } from "./icons";
 import type { Island } from "./islands";
 
 const subscribe = () => () => {};
-const experiments: Record<string, string> = { photos: "手绘显影", faerie: "林间符文", gridwake: "六点瞄准", roamisle: "路线纸" };
 
 export default function PlayableCover({ island, basePath }: { island: Island; basePath: string }) {
   const host = useRef<HTMLDivElement>(null), frame = useRef<HTMLDivElement>(null), launch = useRef<HTMLButtonElement>(null);
@@ -16,7 +16,7 @@ export default function PlayableCover({ island, basePath }: { island: Island; ba
   const [round, setRound] = useState(0), [expanded, setExpanded] = useState(false);
   const [status, setStatus] = useState("");
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
-  const name = experiments[island.id];
+  const name = island.experiment;
 
   const pause = () => {
     activeRef.current = false; controller.current?.pause?.();
@@ -62,6 +62,7 @@ export default function PlayableCover({ island, basePath }: { island: Island; ba
 
   useEffect(() => {
     if (!active || !frame.current) return;
+    frame.current.scrollIntoView({ block: frame.current.offsetHeight > window.innerHeight - 110 ? "start" : "center", behavior: "instant" });
     controller.current?.resume?.();
     return watchPause(frame.current, () => {
       activeRef.current = false; controller.current?.pause?.(); setActive(false); setExpanded(false);
@@ -91,15 +92,16 @@ export default function PlayableCover({ island, basePath }: { island: Island; ba
       onKeyDown={e => { if (active && e.key === "Escape") { e.preventDefault(); if (expanded) setExpanded(false); else close(); } }}
       onPointerDown={e => { if (active) e.stopPropagation(); }} onPointerMove={e => { if (active) e.stopPropagation(); }}>
       <a className="cover-still" href={island.url} target="_blank" rel="noopener noreferrer" aria-label={`${island.name} · 在新标签页打开`} inert={active} aria-hidden={active || undefined}>
-        <img src={`${basePath}${island.cover}`} alt={island.coverAlt} width="1536" height="1024" loading="lazy" decoding="async" />
+        <img src={`${basePath}/nocturnes/studies.webp`} alt={island.coverAlt} width="1586" height="992" loading="lazy" decoding="async" />
+        <span className="still-name" lang="en">{island.name}</span>
       </a>
       <button ref={launch} type="button" className="cover-launch" hidden={!ready || active || !name} onClick={start} aria-expanded={active} aria-controls={`play-${island.id}`}>
-        <span aria-hidden="true">✧</span> {requested ? "继续游玩" : "试一下"} <span className="cover-launch-name">／{name}</span>
+        <Icon name="play" size={16} /> {requested ? "继续游玩" : "开始试玩"}<span className="sr-only"> {name}</span>
       </button>
       <dialog ref={dialog} className="cover-playground" id={`play-${island.id}`} hidden={!active} aria-label={`${island.name} · ${name}封面实验`} data-play-surface
         onCancel={e => { e.preventDefault(); if (expanded) setExpanded(false); else close(); }}>
         <div className="cover-engine" ref={host} />
-        <div className="play-toolbar"><span>小实验 / {name}</span><div>
+        <div className="play-toolbar"><span>{name}</span><div>
           <button className="play-expand" type="button" onClick={() => setExpanded(v => !v)} aria-pressed={expanded}>{expanded ? "回到封面" : "展开"}</button>
           <button type="button" onClick={() => { setStatus("已清空这一轮，重新开始……"); setRound(n => n + 1); }}>重来</button>
           <button type="button" onClick={close} aria-label={`收起 ${island.name} 的互动`}>收起 <span aria-hidden="true">×</span></button>

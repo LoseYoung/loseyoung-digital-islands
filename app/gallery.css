@@ -1,0 +1,84 @@
+.collection { padding-block: clamp(70px, 9vw, 155px); }
+.gallery-heading { display: flex; align-items: end; justify-content: space-between; margin-bottom: clamp(34px,4vw,66px); gap: 1.5rem; }
+.gallery-heading > p { color: var(--mist); line-height: 1.9; letter-spacing: .075em; }
+h2 { font: 400 clamp(3rem,5.8vw,6rem)/1.04 var(--display); letter-spacing: -.04em; margin-top: 18px; }
+.island-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(52px,5vw,94px) clamp(26px,3.6vw,66px); align-items: start; }
+.island-entry { min-width: 0; }
+.playable-cover { position: relative; aspect-ratio: 1.6; overflow: hidden; border-radius: 6px; background: #09151f; }
+.playable-cover[data-playing="true"] { aspect-ratio: auto; }
+.playable-cover[data-playing="true"] .still-name { visibility: hidden; }
+.collection .playable-cover[data-kind="photos"][data-playing="true"] { min-height: clamp(660px,78svh,740px); }
+.collection .playable-cover[data-kind="gridwake"][data-playing="true"] { min-height: 535px; }
+.collection .playable-cover[data-kind="faerie"][data-playing="true"] { min-height: 610px; }
+.collection .playable-cover[data-kind="roamisle"][data-playing="true"] { min-height: 660px; }
+.playable-cover .play-toolbar { font-size: .875rem; }
+.playable-cover .play-toolbar > span { color: var(--paper); letter-spacing: .1em; font-family: var(--song); }
+.playable-cover .play-toolbar button { font-size: .8125rem; border-radius: 30px; padding-inline:14px; background: #96b3d30b; }
+.playable-cover .play-toolbar button:hover { background: #96b3d31c; color:var(--gold); }
+.playable-cover .craft-button, .playable-cover .photo-film-select { font-size: .8125rem; }
+.playable-cover :is(.craft-small,.craft-footnote,.craft-kicker,.route-rules,.forest-note) { font-size: .6875rem; }
+.playable-cover .craft-footnote { color: var(--mist); }
+.playable-cover .play-status { font-size: .8125rem; }
+@media (max-width:640px) {
+  .playable-cover .play-toolbar > span { font-size: .8125rem; letter-spacing: .04em; }
+  .playable-cover .play-toolbar button { padding-inline: 8px; font-size: .75rem; }
+  .playable-cover .craft-button, .playable-cover .photo-film-select, .playable-cover .play-status { font-size: .75rem; }
+  .playable-cover .craft-kicker { font-size: .625rem; }
+}
+@media (max-width:360px) {
+  .playable-cover .play-toolbar button { padding-inline: 6px; }
+  .playable-cover .craft-button { padding-inline: 6px; font-size:.6875rem; }
+}
+@supports (animation-timeline: view()) {
+  html[data-motion="on"] .island-entry:not(:has([data-session="true"])) .cover-still img {
+    animation: focus-island linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 45%;
+  }
+  @keyframes focus-island { from { filter: brightness(.55); } to { filter: brightness(1); } }
+}
+.cover-still { position: absolute; inset:0; overflow:hidden; }
+.collection .playable-cover .cover-still img { position: absolute; width: 202%; max-width: none; height: 202%; object-fit: cover; top: 0; left:0; transition: transform 1.15s var(--ease); }
+.collection .playable-cover:is([data-kind="faerie"],[data-kind="roamisle"]) .cover-still img { left:auto; right:0; }
+.collection .playable-cover:is([data-kind="gridwake"],[data-kind="roamisle"]) .cover-still img { top:auto; bottom:0; }
+.cover-still::after { content:""; position:absolute; inset:0; background:linear-gradient(transparent 55%,#010812cd); }
+.cover-still:focus-visible { outline-offset: -4px; }
+.collection .playable-cover[data-playing="false"]:hover .cover-still img { transform: scale(1.035); }
+.still-name { position:absolute; left:6%; bottom: 9%; color:#f9f7f2; font: italic 400 clamp(1.6rem,2.7vw,3rem)/1 var(--display); z-index:1; }
+.collection .cover-launch { left:auto; right: 5%; bottom: 8%; background: #071521aa; color: #fff; padding: 10px 17px; border: 1px solid #e3e7f292; font-size:.875rem; }
+.collection .cover-launch:hover { background: var(--paper); color: #040d17; }
+.island-copy { padding: 23px 0; display:flex; justify-content: space-between; gap: 20px; border-bottom:1px solid var(--edge); align-items: start; }
+.island-copy h3 { color:var(--paper); font: 400 1.5rem/1.4 var(--song); letter-spacing:.08em; margin-bottom: 9px; }
+.island-copy p { color:var(--mist); font-size:1rem; line-height:1.85; }
+.island-caption, .top-link { display: inline-flex; align-items:center; gap: 10px; min-height: 40px; white-space: nowrap; letter-spacing:.06em; color:var(--gold); font-size:.875rem; }
+.island-caption:hover, .top-link:hover { color: #fff; }
+.island-caption svg { transition: transform .4s var(--ease); }
+.island-caption:hover svg { transform: rotate(-25deg); }
+.about { position:relative; text-align: center; padding-block: clamp(90px,11vw,180px); background: radial-gradient(ellipse at 50% 100%, #112941 0%, transparent 72%); }
+.about .kicker { justify-content: center; }
+.about p:last-child { margin-top: 36px; line-height: 2.35; color: #cbd9e6; letter-spacing: .06em; }
+.site-footer { display: flex; justify-content: space-between; align-items: center; gap: 25px; padding-block: 35px; border-top:1px solid var(--edge); }
+.site-footer span { font-size:.875rem; color:var(--mist); }
+.site-footer .brand { font-size: 1.55rem; }
+.site-footer .brand svg { width: 34px; }
+@media(max-width: 1050px) {
+  .island-grid { grid-template-columns: minmax(0,1fr); }
+  .collection { max-width: 790px; }
+  .still-name { font-size: clamp(1.75rem,5vw,3rem); }
+}
+@media(max-width: 760px) {
+  .gallery-heading { display: block; }
+  .gallery-heading > p { margin-top: 20px; }
+  .gallery-heading br { display: none; }
+  .island-copy { flex-wrap: wrap; gap: 6px; padding-top:18px; }
+  .island-copy h3 { font-size:1.375rem; }
+  .collection .cover-launch { padding: 8px 12px; bottom: 6%; }
+  .still-name { bottom: 8%; width: 47%; font-size: clamp(1.45rem,5vw,2.2rem); }
+  .site-footer { flex-wrap:wrap; gap:16px; }
+  .site-footer span { order:3; width:100%; }
+  .site-footer .brand { font-size:1.35rem; }
+  .site-footer .brand svg { width:28px; }
+  .wide-break { display:none; }
+  .about p:last-child { text-wrap:pretty; }
+  .playable-cover[data-playing="true"] { margin-inline: min(0px, 8px - var(--gutter)); }
+}

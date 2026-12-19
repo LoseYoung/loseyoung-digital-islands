@@ -19,19 +19,21 @@ test("Sites server-renders the entire catalogue and safe navigation without Java
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
   const html = await response.text();
   assertCatalogue(html);
-  assert.match(html, /https:\/\/loseyoung-digital-islands\.lzy793222567\.chatgpt\.site\/og\.png/);
+  assert.match(html, /https:\/\/loseyoung-digital-islands\.lzy793222567\.chatgpt\.site\/nocturnes\/photos\.webp/);
   assert.doesNotMatch(html, /untrusted\.example|portal\.example/);
-  assert.match(html, /src="\/moonlit-ocean-pramod-tiwari\.jpg"/);
+  assert.match(html, /src="\/nocturnes\/photos\.webp"/);
 });
 
 test("keeps imagery, fonts and reduced-motion fallback local", async () => {
   await Promise.all([
-    "public/moonlit-ocean-pramod-tiwari.jpg", "public/og.png", "public/photos-island.png",
+    ...["photos", "faerie", "gridwake", "roamisle", "studies"].map(name => `public/nocturnes/${name}.webp`),
+    "public/moonlit-ocean-pramod-tiwari.jpg", "public/photos-island.png",
     "public/faerie-britain.png", "public/gridwake.png", "app/fonts/OFL.txt",
     "app/fonts/cormorant-garamond-regular.ttf", "app/fonts/cormorant-garamond-italic.ttf",
   ].map((file) => access(new URL(`../${file}`, import.meta.url))));
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
-  assert.match(css, /data-reveal-state="pending"[^}]*opacity:\s*1/s);
+  assert.match(css, /scripting:\s*none[^@]*animation:\s*none/);
+  assert.match(css, /html\[data-motion="off"\][^@]*animation:\s*none/);
   assert.doesNotMatch(css, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
 });

@@ -197,7 +197,7 @@ export function mountCover(host: HTMLElement, { status }: Options): Dispose {
     status("已保留同一组目标。新的连续回合完成后，将与上一局同规格成绩比较。");
   });
   const share = action("复制挑战链接", () => {
-    const link = new URL(location.href); link.searchParams.set("aim", String(seed[0])); link.hash = "islands";
+    const link = new URL(location.href); link.searchParams.set("aim", String(seed[0])); link.hash = "gridwake";
     const manual = () => { shareLink.hidden = false; shareLink.value = link.href; shareLink.focus(); shareLink.select(); status("可选中下方链接后手动复制；同一链接会使用同种子目标。不同场地规格不比较成绩。"); };
     if (!navigator.clipboard?.writeText) { manual(); return; }
     navigator.clipboard.writeText(link.href).then(() => { if (!disposed) status("挑战链接已复制。同一种子，不同设备仍会按各自场地显示，不上传成绩。"); }).catch(() => { if (!disposed) manual(); });

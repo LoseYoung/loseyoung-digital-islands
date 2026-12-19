@@ -6,30 +6,63 @@ import fs from 'node:fs/promises';
 const testUrl = process.env.TEST_URL || 'http://localhost:3000/';
 await fs.mkdir('outputs', { recursive: true });
 (async () => {
- const browser = await chromium.launch({ headless: true });
+ const browser = await chromium.launch({ headless: true, channel: process.env.CHROME_CHANNEL });
  const result = { cases: [], errors: [] };
  try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, reducedMotion: 'no-preference' });
   const page = await context.newPage(); page.on('pageerror', e => result.errors.push(e.message));
   await page.goto(testUrl, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.documentElement.dataset.motion === 'on');
-  await page.waitForTimeout(2800);
-  const snapshot = () => page.evaluate(() => Object.fromEntries(['.water-motion', '.moon-haze', '.sea-glimmer i', '.distant-lights i', '.horizon-glow'].map(s => { const c=getComputedStyle(document.querySelector(s)); return [s,{opacity:Number(c.opacity), transform:c.transform, animation:c.animationName}]; })));
-  const before=await snapshot();await page.screenshot({path:'outputs/motion-after-a.png'});
-  await page.waitForTimeout(3000);const after=await snapshot();await page.screenshot({path:'outputs/motion-after-b.png'});
-  for(const s of ['.water-motion','.moon-haze','.sea-glimmer i','.horizon-glow']) {
-   assert.notEqual(after[s].animation,'none',s+' must animate');
-   assert.ok(Math.abs(after[s].opacity-before[s].opacity)>.025 || after[s].transform!==before[s].transform,s+' must visibly change over 3 seconds');
+  await page.waitForFunction(() => document.querySelector('.scene[data-active=true] img').naturalWidth > 0);
+  const animations = () => page.evaluate(() => ['.beacon i', '.moon-haze', '.sea-glimmer', '.fog'].map(s => {
+    const element = document.querySelector(s);
+    const css = getComputedStyle(element);
+    return [s, css.animationName, css.opacity, css.transform];
+  }));
+  const before = await animations();
+  await page.waitForFunction(samples => samples.every(([selector, , opacity, transform]) => {
+    const css = getComputedStyle(document.querySelector(selector));
+    return css.opacity !== opacity || css.transform !== transform;
+  }), before, {timeout: 10000});
+  const after = await animations();
+  for (const [i, [selector, name]] of after.entries()) {
+    assert.notEqual(name, 'none', selector + ' must animate');
+    assert.notDeepEqual(after[i], before[i], selector + ' must change over time');
   }
-  result.cases.push('Continuous water, haze, reflected light and horizon change over time'); result.background={before,after};
-  const pending=await page.locator('[data-reveal-state="pending"]').count(); assert.ok(pending>0);
-  await page.locator('.hero-action').first().click();
-  await page.waitForTimeout(1500);
-  const state=await page.evaluate(()=>({pending:document.querySelectorAll('#islands [data-reveal-state="pending"]').length,progress:parseFloat(document.documentElement.style.getPropertyValue('--journey-progress')),marker:document.querySelector('.journey-marker').getAttribute('cy')}));
-  assert.equal(state.pending,0);assert.ok(state.progress>0);assert.ok(Number(state.marker)>0);
-  await page.screenshot({path:'outputs/motion-scroll.png'});
-  result.cases.push('Section links reveal all destination content and advance the illuminated trail');
-  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await page.waitForTimeout(250);
+  await page.screenshot({path: 'outputs/motion-desktop.png'});
+  result.cases.push('Beacon, moonlight, reflected light and horizon animate while idle');
+  await page.locator('.sound').click();
+  await page.waitForSelector('.sound[aria-pressed=true]');
+  await page.locator('.sound').click();
+  await page.waitForSelector('.sound[aria-pressed=false]');
+  await page.getByRole('button',{name:'上一座岛屿'}).click();
+  await page.waitForSelector('.scene[data-scene=roamisle][data-active=true]');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForSelector('.scene[data-scene=photos][data-active=true]');
+  for (const id of ['photos', 'faerie', 'gridwake', 'roamisle']) {
+    const stop = page.locator('.stop[href="#' + id + '"]');
+    await stop.click();
+    assert.equal(await stop.getAttribute('aria-current'), 'true');
+    assert.equal(await page.locator('.scene[data-active=true]').getAttribute('data-scene'), id);
+    assert.equal(await page.locator('.sail').getAttribute('href'), await page.locator('#' + id + ' .island-caption').getAttribute('href'));
+    await page.locator('.sample').click();
+    const play = page.locator('#play-' + id);
+    await play.waitFor();
+    await play.locator('.cover-engine > *').first().waitFor({state:'attached'});
+    assert.ok(await play.evaluate(el => el.getBoundingClientRect().top >= document.querySelector('.masthead').offsetHeight - 1));
+    await play.getByRole('button', {name:/收起/}).click();
+    await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
+    assert.ok((await page.locator('.sample').innerText()).includes('继续'));
+  }
+  result.cases.push('Optional sound, arrows, wraparound, four scene links, inline launches and resume cues');
+  await page.locator('nav a[href="#islands"]').click();
+  await page.waitForSelector('nav a[href="#islands"][aria-current]');
+  await page.waitForSelector('.fluid-cursor-canvas');
+  await page.locator('nav a[href="#about"]').click();
+  await page.waitForSelector('nav a[href="#about"][aria-current]');
+  await page.locator('.top-link').click();
+  await page.waitForFunction(() => scrollY < 1);
+  result.cases.push('The active navigation item follows the visible section');
   await page.getByRole('button',{name:'暂停页面动效'}).click();
   await page.waitForFunction(()=>document.documentElement.dataset.motion==='off');
   assert.equal(await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length),0);
@@ -63,11 +96,25 @@ await fs.mkdir('outputs', { recursive: true });
   assert.equal(await mp.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   assert.ok(await mp.evaluate(()=>document.getAnimations().some(a=>a.playState==='running'&&a.animationName==='water-drift')));
   await mp.screenshot({path:'outputs/motion-mobile.png',fullPage:true});
+  const cdp = await mobile.newCDPSession(mp);
+  // Space touch samples like an actual swipe. A zero-duration synthetic fling
+  // can suppress the following tap in Chromium.
+  for (let i = 0; i <= 14; i++) {
+    const type = i === 0 ? 'touchStart' : i === 14 ? 'touchEnd' : 'touchMove';
+    await cdp.send('Input.dispatchTouchEvent',{type,touchPoints: i === 14 ? [] : [{x:288 - i * 15,y:320}]});
+    await mp.waitForTimeout(i === 13 ? 155 : 24);
+  }
+  await mp.waitForSelector('.scene[data-scene=faerie][data-active=true]');
+  await mp.waitForFunction(() => getComputedStyle(document.querySelector('.scene[data-scene=faerie]')).opacity === '1');
+  await mp.getByRole('button',{name:'打开导航'}).tap();
+  await mp.locator('nav a[href="#about"]').tap();
+  await mp.waitForSelector('nav a[href="#about"][aria-current]',{state:'attached'});
+  assert.equal(await mp.locator('nav').isVisible(),false);
   await mp.getByRole('button',{name:'暂停页面动效'}).tap();await mp.waitForFunction(()=>document.documentElement.dataset.motion==='off');
   result.cases.push('Mobile preserves continuous background motion, fits viewport and supports touch pause');
   await mobile.close();
   const nojs=await browser.newContext({javaScriptEnabled:false});const np=await nojs.newPage();await np.goto(testUrl,{waitUntil:'domcontentloaded'});
-  assert.ok(await np.getByRole('heading',{name:'Selected Islands'}).isVisible());await np.waitForTimeout(2800);assert.equal(await np.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length),0);await nojs.close();
+  assert.ok(await np.getByRole('heading',{name:'Island Playground'}).isVisible());await np.waitForTimeout(2800);assert.equal(await np.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length),0);await nojs.close();
   result.cases.push('Catalogue remains readable without JavaScript');
   assert.deepEqual(result.errors,[]);
   await fs.writeFile('outputs/motion-verification.json',JSON.stringify(result,null,2));

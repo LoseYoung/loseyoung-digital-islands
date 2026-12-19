@@ -6,9 +6,9 @@ export function assertCatalogue(html) {
   assert.match(document, /<html[^>]+lang="zh-CN"/);
   assert.equal([...document.matchAll(/<h1\b/g)].length, 1, "one page heading");
   for (const copy of [
-    "Somewhere Between", "Real and", "Imagined", "Curatorial Note",
-    "Selected", "More to", "A Softer Gaze", "Another Reality", "Further Out",
-    "A Journey, in Conversation", "Not Yet Open", "To Be Named", "Forthcoming",
+    "Digital Islands", "Photos Island", "Faerie Britain Echoes", "Gridwake", "RoamIsle",
+    "Island Playground", "进入岛屿", "暗房显影", "林间符文", "六点瞄准", "旅行路线纸",
+    "Somewhere between", "real and", "imagined.", "LoseYoung",
   ]) assert.ok(text.includes(copy), `缺少目录内容：${copy}`);
   assert.doesNotMatch(text, /THREE ISLANDS ONLINE|把灵感，安放在|Building your site/);
   for (const host of [
@@ -26,9 +26,13 @@ export function assertCatalogue(html) {
   }
   const ids = new Set([...document.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
   for (const [, id] of document.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.has(id), `页内链接不存在：#${id}`);
-  const future = document.match(/<section\b[^>]*id="future"[\s\S]*?<\/section>/)?.[0];
-  assert.ok(future, "预留目录必须由服务端渲染");
-  assert.doesNotMatch(future, /<(?:a|button)\b/, "尚未开放的岛屿不能提供虚假操作");
+  for (const id of ["top", "islands", "about", "photos", "faerie", "gridwake", "roamisle"]) {
+    assert.ok(ids.has(id), `缺少页内位置：${id}`);
+  }
+  assert.equal([...document.matchAll(/class="stop"[^>]+href="#/g)].length, 4, "无脚本时保留四个岛屿锚点");
+  assert.equal([...document.matchAll(/data-scene="[^"]+"[^>]*data-active="true"/g)].length, 1);
+  assert.match(document, /class="sample"[^>]*hidden/);
+  assert.match(document, /class="tools"[^>]*hidden/);
   assert.doesNotMatch(document, /data-reveal-state="pending"/, "脚本运行前内容必须可见");
   for (const [, contents] of document.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)) {
     assert.doesNotMatch(contents, /<button\b/, "实验按钮不能嵌套在外链中");

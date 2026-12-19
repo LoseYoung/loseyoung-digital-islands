@@ -1,16 +1,3 @@
-body {
-  background: #050b12;
-}
-
-main {
-  background: transparent;
-}
-
-/* 正文保持纯净深蓝黑，让透明水波成为唯一明显的动态背景语言。 */
-.site-ambient {
-  display: none;
-}
-
 .fluid-cursor-canvas {
   position: fixed;
   inset: 0;
@@ -18,8 +5,7 @@ main {
   width: 100vw;
   height: 100vh;
   pointer-events: none;
-  /* 从首屏的轻微月光折射，随 Hero 滚动进度连续增强到正文强度。 */
-  opacity: calc(.12 + var(--hero-progress, 0) * .46);
+  opacity: .58;
   mix-blend-mode: screen;
   filter: saturate(88%) brightness(.98);
 }
