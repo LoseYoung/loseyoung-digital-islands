@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import test from "node:test";
-import { assertCatalogue } from "./catalogue-assertions.mjs";
+import { assertCatalogue, works } from "./catalogue-assertions.mjs";
 
 async function render() {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -19,18 +19,18 @@ test("Sites server-renders the entire catalogue and safe navigation without Java
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
   const html = await response.text();
   assertCatalogue(html);
-  assert.match(html, /content="https:\/\/loseyoung-digital-islands\.lzy793222567\.chatgpt\.site\/archipelago\.webp"/);
+  assert.match(html, /content="https:\/\/loseyoung-digital-islands\.lzy793222567\.chatgpt\.site\/breach\.webp"/);
   assert.doesNotMatch(html, /untrusted\.example|portal\.example/);
-  assert.match(html, /src="\/archipelago\.webp"/);
-  assert.match(html, /srcset="\/archipelago-portrait\.webp"/i);
+  assert.match(html, /src="\/breach\.webp"/);
+  assert.match(html, /srcset="\/breach-tall\.webp"/i);
+  for (const image of works) assert.ok(html.includes(`src="/${image}"`), `Missing artwork: ${image}`);
 });
 
 test("keeps imagery, fonts and reduced-motion fallback local", async () => {
   await Promise.all([
-    ...["photos", "faerie", "gridwake", "roamisle", "studies"].map(name => `public/nocturnes/${name}.webp`),
-    "public/archipelago.webp", "public/archipelago-portrait.webp",
-    "public/moonlit-ocean-pramod-tiwari.jpg", "public/photos-island.png",
-    "public/faerie-britain.png", "public/gridwake.png", "app/fonts/OFL.txt",
+    ...works.map(image => `public/${image}`),
+    "public/mark.svg", "public/breach.webp", "public/breach-tall.webp",
+    "app/fonts/OFL.txt", "app/fonts/OFL-serif-sc.txt", "app/fonts/noto-serif-sc.woff2",
     "app/fonts/cormorant-garamond-regular.ttf", "app/fonts/cormorant-garamond-italic.ttf",
   ].map((file) => access(new URL(`../${file}`, import.meta.url))));
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");

@@ -1,5 +1,7 @@
 # 三座岛屿的封面精修
 
+> **历史归档 · 封面互动**　以下内容记录旧版设计与实现。现行主页见 [IJ-02 说明](../README.zh-CN.md)和[视觉素材记录](breach.md)。
+
 本轮只更新 Photos Island、Faerie Britain Echoes 和 RoamIsle 的封面小实验。不改六点瞄准、星光打水漂、正文水波、静态封面裁切或页面版心。
 
 ## 暗房 / Photos Island

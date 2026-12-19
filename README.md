@@ -10,54 +10,41 @@
 
 > Somewhere Between Real and Imagined
 
-Digital Islands is LoseYoung's personal collection of photography, games and travel projects. Each island has its own site and a small interactive piece you can try on the homepage.
+Digital Islands brings together LoseYoung’s photography, two browser games and a collaborative travel planner. Each project has its own website.
 
 **Live**
 
 - [OpenAI Sites · Digital Islands](https://loseyoung-digital-islands.lzy793222567.chatgpt.site)
 - [GitHub Pages · Digital Islands](https://loseyoung.github.io/loseyoung-digital-islands/)
 
-## Interactive edition · IJ-01
+## Interactive edition · IJ-02
 
-The covers now remember the current session: close, scroll away, or switch tabs without discarding the photograph, runes, route, or hits. Expand the same play surface for more room; only **Restart** clears the round. Reloading the page still starts a fresh session.
+A whale breaches the surface of a dark blue sea. As you scroll, the spray breaks into points of light and gives way to *Tokyo Tower*. You can also go straight to any of the four sites from the opening view.
 
-- **Darkroom:** undo the last four strokes, fix a deliberately partial composition, and optionally add up to three browser-only images. No photo is uploaded or synced to a private gallery.
-- **Forest:** combine Moon → Breeze → Spark to light the ruins; Moon → Spark → Breeze leaves light-seeds instead.
-- **RoamIsle:** keep free exploration or try **Before Moonset**, a fictional four-stop route with a ferry deadline and three possible endings. This is not real travel advice or an AI itinerary.
-- **Gridwake:** retry the same target sequence, compare uninterrupted rounds with matching field/input specifications, or copy a seed-only challenge link. No global ranking or score upload.
-- **Star skipping:** a first-impact guide while dragging, a brief contact glint and droplets, and a moonlit landing area for the final skip.
+The menu lets you jump between projects. Turn on the sound of the surf or pause motion independently. The page respects the system’s reduced motion setting. With JavaScript disabled, the project links remain available.
 
-[Interaction notes and session limits](docs/interactive-journeys.md)
+## Projects
 
-## Current Experience
+| Project | On the homepage | On the project site |
+| --- | --- | --- |
+| [Photos Island](https://photos-island.lzy793222567.chatgpt.site/) | Open *Tokyo Tower* at a larger size. | Browse the photography collection. |
+| [Faerie Britain Echoes](https://faerie-britain-echoes.lzy793222567.chatgpt.site/) | Leaf through the environment artwork. | Build a camp and follow the six bells on a fantasy pilgrimage. |
+| [Gridwake](https://digital-island-gridwake.lzy793222567.chatgpt.site/) | Switch between the echo artwork and views of the battlegrounds. | In single-player mode, record up to six seconds of movement and fight alongside your echo. |
+| [RoamIsle](https://roamisle.lzy793222567.chatgpt.site/) | Explore a three-day trip to Yangshuo, one day at a time. | Compare your group’s preferences and agree on a shared itinerary. |
 
-- Choose a landmark on the sea chart, open the illustrated index, or navigate with the arrow keys. Swipe left or right in close-up, or press Escape to return. Zoom in and drag to explore. At the original scale the corner control hides the interface.
-- Separate desktop and portrait maps use individual coast, light and waterfall masks. WebGL creates ripples, moving foam and warm reflections. The lights and mist also work without WebGL. See the [art direction and source prompts](docs/archipelago.md).
-- Wave audio starts on request. The motion preference follows the system until changed and is stored locally. The ocean renderer rests when the map leaves the viewport.
-- Each of the four covers has an independent site link and a play control. When scripts are unavailable the map markers lead to the corresponding entries. The original photograph by Pramod Tiwari remains in the darkroom.
-
-## Open Islands
-
-| Island | Type | Summary | Link |
-| --- | --- | --- | --- |
-| Photos Island | Photography | A growing personal image archive collecting travel, cities, nature, and accidental encounters, allowing memory to settle slowly through photographs. | [Enter Photos Island](https://photos-island.lzy793222567.chatgpt.site/) |
-| Faerie Britain Echoes | Fantasy / RPG | A space for preserving the echoes of Faerie Britain, its characters, and its journeys, reassembling the atmosphere that remains after the story ends. | [Enter Faerie Britain Echoes](https://faerie-britain-echoes.lzy793222567.chatgpt.site/) |
-| Gridwake | Sci-Fi / FPS | A colder, sharper digital territory shaped by the rhythm of sci-fi and FPS design, bringing together combat, space, residual order, and unfamiliar environments. | [Enter Gridwake](https://digital-island-gridwake.lzy793222567.chatgpt.site/) |
-| RoamIsle | AI Travel / Agent | An AI-assisted travel space where destination ideas, route planning, and scattered thoughts can gradually become a journey that is easier to discuss, reshape, and actually take. | [Enter RoamIsle](https://roamisle.lzy793222567.chatgpt.site/) |
-
-Island names, descriptions, covers, and destinations are maintained centrally in `app/islands.ts`. The portal is responsible for presentation and navigation only; it does not perform live availability monitoring of the external island sites.
+The portal presents the four projects. Their sites run independently, and the portal does not monitor their availability.
 
 ## Tech Stack
 
 | Category | Current stack |
 | --- | --- |
 | UI | React 19.2.6, TypeScript 5.9.3 |
-| Routing / Rendering | Next.js 16.2.6 App Router; vinext 0.0.50 on the Sites build path |
+| Routing / Rendering | Next.js 16.2.6 App Router, vinext 0.0.50 for Sites |
 | Build | Vite 8.0.13, Cloudflare Vite plugin |
 | Styling | Custom CSS, Tailwind CSS 4.2.1 / PostCSS |
-| Motion | CSS Transform / Opacity, IntersectionObserver, requestAnimationFrame, WebGL water and wakes, Web Audio |
+| Motion | WebGL waves, scroll-driven particles, CSS, Web Audio |
 | Hosting | OpenAI Sites / Cloudflare Workers, GitHub Pages |
-| Checks | ESLint 9, Node.js built-in test runner |
+| Checks | ESLint 9, Node.js test runner, Playwright |
 | Optional foundation | Drizzle ORM / Kit, Cloudflare D1 / R2, ChatGPT auth helper |
 
 The default development and Sites build commands use `vinext`. `build:pages` uses a Next.js static export to produce the GitHub Pages version. D1, R2, and the login helper are not currently connected to the homepage experience.
@@ -67,25 +54,23 @@ The default development and Sites build commands use `vinext`. `build:pages` use
 ```text
 .
 ├── app/
-│   ├── page.tsx                  # Collection and footer
-│   ├── islands.ts                # Island and experiment data
-│   ├── voyage.tsx                # Scene selector, navigation and launch controls
-│   ├── cartography.tsx           # Terrain, beacons and coastal courses
-│   ├── atlas-ocean.ts            # WebGL water and waterfall rendering
-│   ├── sea-sound.tsx             # Synthesized surf
-│   ├── catalogue-motion.tsx      # Motion preferences
-│   ├── instrument.tsx            # Island emblems
-│   ├── playable-cover.tsx        # Embedded and expanded play sessions
-│   ├── play/                     # Game engines and shared utilities
-│   ├── globals.css               # Typography, navigation and responsive layout
-│   ├── gallery.css               # Interactive collection and footer
-│   ├── atlas.css                 # Sea chart, close-ups and index
-│   ├── layout.tsx                # Metadata and style entry point
+│   ├── page.tsx                  # Homepage composition
+│   ├── islands.ts                # Project information and destinations
+│   ├── navigation.tsx            # Project menu and display controls
+│   ├── opening.tsx               # Whale and ocean scene
+│   ├── silver-sea.ts             # WebGL water renderer
+│   ├── constellation.ts          # Scroll-driven particle transition
+│   ├── projects.tsx              # Photograph, artwork, battlegrounds and itinerary
+│   ├── globals.css               # Typography and responsive layout
+│   ├── projects.css              # Project views
+│   ├── layout.tsx                # Metadata and styles
 │   ├── fonts/                    # Local fonts and licenses
 │   └── chatgpt-auth.ts           # Reserved ChatGPT auth helper
 ├── public/
-│   ├── nocturnes/                # Four scenes and a contact sheet of cover art
-│   └── moonlit-ocean-pramod-tiwari.jpg # Built-in darkroom photograph
+│   ├── breach.webp               # Landscape opening
+│   ├── breach-tall.webp          # Portrait opening
+│   └── works/                    # Project images
+├── docs/breach.md                # Art direction and asset notes
 ├── worker/
 │   └── index.ts                  # Worker request handling and image optimization entry
 ├── build/
@@ -96,12 +81,15 @@ The default development and Sites build commands use `vinext`. `build:pages` use
 │   ├── index.ts                  # Optional D1 / Drizzle access helpers
 │   └── schema.ts                 # No business tables at present
 ├── drizzle/                      # Database migration metadata
-├── .github/workflows/pages.yml  # GitHub Pages build and deployment
+├── .github/workflows/            # Homepage checks, Pages and README translations
 ├── scripts/build-pages.mjs       # Pages static export and publish URL handling
 ├── tests/
 │   ├── rendered-html.test.mjs    # Sites / server-rendered output checks
-│   └── pages-export.test.mjs     # Pages export checks
+│   ├── pages-export.test.mjs     # Pages export checks
+│   └── browser-motion.mjs        # Interactive browser checks
 ├── README.md                     # English README on main
+├── README.zh-CN.md               # Simplified Chinese
+├── README.ja.md                  # Japanese
 ├── vite.config.ts
 ├── next.config.ts
 ├── eslint.config.mjs
@@ -142,9 +130,10 @@ The current homepage does not require a database, object storage, login configur
 | `npm start` | Start the production preview after building |
 | `npm run lint` | Run ESLint |
 | `npm test` | Build first, then run portal HTML and resource checks |
+| `node tests/browser-motion.mjs` | Exercise project navigation, interactions and motion preferences in Chromium |
 | `npm run db:generate` | Generate Drizzle migrations only after introducing DB schema changes |
 
-Recommended before committing:
+Recommended before committing
 
 ```bash
 npm run lint
@@ -153,25 +142,25 @@ npm run build:pages
 npm run test:pages
 ```
 
+For the browser suite, start the site, provide Playwright and its Chromium browser, and set `TEST_URL` to the address shown by the server. Run `node tests/browser-motion.mjs` in a second terminal. Include the repository subpath when testing a Pages export.
+
 ## Content Maintenance
 
-Edit `app/islands.ts` to update the names, descriptions, activities and URLs. Each entry has a stable ID for in-page links and the scene filename. The two parts of `title` select the upright and italic lettering. The selector and cover contact sheet are composed for four islands.
-
-[Scene sources and art direction](docs/nocturnes.md) describe the local artwork. If the first scene changes, update the sharing image in `app/layout.tsx` as well. Browser tests use `TEST_URL` to point at a running build. For the motion suite enable `TEST_PRODUCTION=true` to include the script-loading fallback.
+Edit the project names and URLs in `app/islands.ts`. Preserve existing IDs so in-page links continue to work. Put new images in `public/works/` and update their presentation in `app/projects.tsx` and `app/projects.css`. Check the preview image in `app/layout.tsx` when changing the opening artwork.
 
 ## Deployment
 
 ### OpenAI Sites
 
-`.openai/hosting.json` is linked to the existing “LoseYoung · Digital Islands” project. The current portal does not require D1 or R2; actual deployment resources and project bindings are managed by Sites.
+`.openai/hosting.json` is linked to the existing “LoseYoung · Digital Islands” project. The current portal does not require D1 or R2. Sites manages deployment resources and project bindings.
 
-A GitHub commit and a Sites deployment are separate steps. Updating the repository does not automatically replace the existing Sites version; the corresponding Sites workflow must rebuild and redeploy it.
+GitHub and Sites publish independently. Rebuild and deploy the intended revision through the Sites workflow to update the Sites URL.
 
 ### GitHub Pages
 
-The repository includes `.github/workflows/pages.yml`. A push to `main` automatically installs dependencies, builds the project, performs the static export, checks assets, and deploys GitHub Pages.
+The repository includes `.github/workflows/pages.yml`. Pull requests to `main` run build and export checks. The workflow deploys a passing `main` build when the repository is public.
 
-To generate the same static version locally:
+Generate the static version locally with these commands
 
 ```bash
 npm ci
@@ -179,8 +168,8 @@ npm run build:pages
 npm run test:pages
 ```
 
-The default Pages base path is `/loseyoung-digital-islands`. The export scripts and tests handle covers, fonts, scripts, styles, and sharing assets under that subpath.
+The default Pages base path is `/loseyoung-digital-islands`. The export scripts and tests handle project images, fonts, scripts, styles and sharing assets under that subpath.
 
 ## Design Notes
 
-The [earlier catalogue notes](docs/curated-homepage.md) document the previous layout. The present design carries its deep blue palette, moonlit water and locally hosted Cormorant Garamond into a four-scene homepage.
+[Artwork and source prompts](docs/breach.md) document the landscape and portrait compositions. The opening and the four projects share a dark blue palette and locally hosted serif type. Historical design notes in `docs/` are marked as archived.

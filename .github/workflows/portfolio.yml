@@ -1,0 +1,59 @@
+name: Verify portfolio
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'public/**'
+      - 'tests/**'
+      - 'package*.json'
+      - 'scripts/build-pages.mjs'
+      - '.github/workflows/portfolio.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build:pages
+      - run: npm run test:pages
+      # 浏览器仅装在 CI 环境，不新增网页运行时依赖。
+      - name: 安装回归浏览器
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ui" playwright@1.58.2
+          "$RUNNER_TEMP/ui/node_modules/.bin/playwright" install --with-deps chromium
+      - name: 验证桌面、触屏、键盘和动效降级
+        run: |
+          mkdir -p "$RUNNER_TEMP/portfolio-web"
+          ln -s "$GITHUB_WORKSPACE/out" "$RUNNER_TEMP/portfolio-web/${GITHUB_REPOSITORY#*/}"
+          python -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/portfolio-web" > "$RUNNER_TEMP/portfolio-http.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          export TEST_URL="http://127.0.0.1:8765/${GITHUB_REPOSITORY#*/}/"
+          export TEST_PRODUCTION=true
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/ui/node_modules/playwright"
+          curl --retry 10 --retry-connrefused --retry-delay 1 --fail --silent --show-error "$TEST_URL" >/dev/null
+          node tests/browser-motion.mjs
+      - name: 保存交互截图与报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-browser-report
+          path: outputs/portfolio/
+          if-no-files-found: ignore
+          retention-days: 7

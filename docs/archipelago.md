@@ -1,9 +1,11 @@
 # 数字岛屿海图
 
+> **历史归档 · V13 海图**　以下内容记录旧版设计与实现。现行主页见 [IJ-02 说明](../README.zh-CN.md)和[视觉素材记录](breach.md)。
+
 两幅全景均由 ChatGPT 内置图像生成工具创作，交付时转为 WebP。竖图以横图为参考重新构图，适用于宽高比不超过 9∶10 的视口。两张图都没有文字和按钮。海图交互、指向标记、照明和动态海面由前端绘制。
 
-- [横版原画](../public/archipelago.webp) 1672 × 941
-- [竖版原画](../public/archipelago-portrait.webp) 863 × 1823
+- [横版原画](https://github.com/LoseYoung/loseyoung-digital-islands/blob/3dde4ca8e4320766e16b826373e9d07c49f3bf62/public/archipelago.webp) 1672 × 941
+- [竖版原画](https://github.com/LoseYoung/loseyoung-digital-islands/blob/3dde4ca8e4320766e16b826373e9d07c49f3bf62/public/archipelago-portrait.webp) 863 × 1823
 
 修改岛屿位置时，需要同时更新 `app/cartography.tsx` 中的轮廓、标记、取景中心和航线，`app/atlas-ocean.ts` 中的水域和瀑布遮罩，以及 `app/atlas.css` 中的灯塔与石塔光源。海图只加载当前画幅。目录打开时加载原有四幅[月夜场景](nocturnes.md)。
 
