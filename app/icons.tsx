@@ -3,8 +3,6 @@ const strokes = {
   pause:<path strokeWidth="1.8" d="M8 5v14m8-14v14"/>,
   menu:<path d="M1 8h22M1 16h22"/>,
   close:<path d="M4 4l16 16M20 4 4 20"/>,
-  back:<path d="M21 12H3m8-8-8 8 8 8"/>,
-  next:<path d="M3 12h18m-8-8 8 8-8 8"/>,
   mouse:<><rect x="5" y="1" width="14" height="22" rx="7"/><path d="M12 6v4"/></>,
   open:<><path d="M3 7h12v14H3z"/><path d="M9 5V2h12v14h-3"/></>,
   lens:<><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6M7 10.5h7m-3.5-3.5v7"/></>,

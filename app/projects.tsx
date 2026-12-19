@@ -28,9 +28,9 @@ function Zoom({src,title,children,gallery}:{src:string;title:string;children:Rea
       onClick={e=>{ if (e.target===panel.current) panel.current.close(); }}>
       <div className="glass-head"><span aria-live="polite">{title}</span>
         {gallery && <div className="turn">
-          <button aria-label="上一张" onClick={()=>gallery.step(-1)}><Icon name="back"/></button>
+          <button aria-label="上一张" onClick={()=>gallery.step(-1)}>上一张</button>
           <span>{gallery.index+1} / {gallery.count}</span>
-          <button aria-label="下一张" onClick={()=>gallery.step(1)}><Icon name="next"/></button>
+          <button aria-label="下一张" onClick={()=>gallery.step(1)}>下一张</button>
         </div>}
         <button className="close" aria-label="关闭大图" onClick={()=>panel.current?.close()}><Icon name="close" size={26}/></button>
       </div>

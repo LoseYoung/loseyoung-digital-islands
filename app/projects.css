@@ -24,10 +24,13 @@
 .lightbox[open] { display:grid; grid-template-rows:75px minmax(0,1fr); padding:0 3vw 4svh; animation:fade .4s; background:#030911; }
 .glass-head { display:flex; align-items:center; justify-content:space-between; letter-spacing:.14em; }
 .turn { display:flex; align-items:center; gap:1.2vw; margin-left:auto; margin-right:4vw; font:400 1.15rem/1 var(--type); letter-spacing:.1em; }
-.turn button,.glass-head .close { transition:background .3s; border-radius:50%; }
-.turn button:hover,.glass-head .close:hover { background:#abc6ee25; }
+.turn button { font:400 .9rem/1 var(--sans); white-space:nowrap; letter-spacing:.04em; }
+.glass-head .close { transition:background .3s; border-radius:50%; }
+.turn button:hover { text-decoration:underline; text-underline-offset:6px; }
+.glass-head .close:hover { background:#abc6ee25; }
 @media (max-width:440px) {
-  .turn { margin-right:1vw; gap:0; }
+  .turn { margin-right:1vw; gap:1.75vw; font-size:1rem; letter-spacing:0; }
+  .turn button { font-size:.875rem; }
   .glass-head { font-size:.875rem; letter-spacing:.05em; }
 }
 .picture-scale { overscroll-behavior:contain; display:block; min-height:0; cursor:zoom-in; overflow:auto; touch-action:auto; }
