@@ -1,0 +1,25 @@
+# 数字岛屿 · 鲸跃
+
+用内置图像生成工具创作海面与鲸的横幅，再以同一张画为参考生成手机竖幅。用 Sharp 编码为 WebP。画中文字、鲸尾标志、海面光影与摄影转场由页面独立绘制。改变画幅时按屏幕比例选择相应的原画。
+
+## [横版开场](../public/breach.webp) · 1839 × 855
+
+A breathtaking original fine art photograph, extremely wide edge-to-edge 2.15:1 anamorphic cinema frame suitable for the full-width background of a high-end international art museum. A single gigantic luminous, ethereal silver blue HUMPBACK WHALE suspended flying in the night air just above a dark midnight ocean, pouring water off its fins, dwarfing a tiny distant rocky sea stack with a few pines. Whale filled with glittering pinpricks of star-like light, long ribbed streaks of liquid glistening silver across its belly. A rare moment of visual poetry, simultaneously lifelike, surreal, dark and very elegant. Hyperrealistic cinematic marine photography. Highly detailed medium format film.
+EXTREMELY IMPORTANT COMPOSITION: Keep the LEFT 40 percent dark empty deep inky navy negative space for text to be added later. Whale on the CENTER RIGHT. Complete graceful curving whale silhouette, its huge head pointing slightly upward towards the LEFT at x=46% y=33%, arched back at x=63% y=19% and tail flukes sweeping up at x=92% y=41%. Body in a beautiful curving arch, bright ventral pleats, one spectacular long flipper extended towards bottom right. Suspended fully in the AIR, not submerged. A distinct feeling of flight. Whale is visibly crafted of a million radiant water droplets and light on the outline while richly textured blue-black skin remains solid under a dense living constellation of tiny incandescent blue-white silver points, water suspended weightlessly with fine cascading trails dissolving into sea spray below, a fluid sweep of stars and stardust trailing behind the whale to the right. Strong silhouette, delicate streaks of light. Majestic. No fantasy gaudiness.
+Sky occupies 65% of image. At top a very dark navy night sky with sparse very subtle distant stars fading to luminous silver-blue mist and deep cobalt blue layers of ocean haze and muted night clouds behind the whale near the horizon. Tiny dark rocky island silhouettes with pines dissolving into atmospheric mist on right side of horizon. Level thin horizon at y=65% from top. Below it a detailed moderately choppy almost black ocean, a broken shimmering glacial silver-blue reflection of whale and moonlight in center-right, delicate fine silver lines of foam on dark blue waves. At bottom dark foreground. Dramatic high contrast with a few brilliant silver highlights, sophisticated desaturated Prussian blue and midnight indigo, ivory-silver. A restrained, minimal, otherworldly editorial photographic composition. No moon visible, no text, NO letters, no UI, no logo, no humans, no boats, no borders, no symbols, no golden glow or warm light, no turquoise neon, no illustration or drawing. Emphasize photo-real, NO cartoon.
+
+## [竖版开场](../public/breach-tall.webp) · 862 × 1825
+
+Recompose this exact scene as a striking tall portrait 9:19 fine art photograph to be used in a cinematic mobile website. Keep the same majestic humpback whale out of water suspended in the sky, pointing to the upper LEFT, its luminous ribbed body, shimmering constellations on the skin, trailing stardust off its tail and fine long strands of water pouring down, keep the same near black Prussian blue night sky and silver-blue moonlight shimmering on a dark blue sea. Adjust framing for vertical composition only. Whale in the MIDDLE of the frame with a beautiful dynamic silhouette, curving, head rising towards top left, complete whale from left to right spanning full width of canvas between y=31% from top and 62% from top. Essential that there is ample empty almost black starry sky above the whale, upper 30% completely empty for a title I'll add later (NO letters). Small silhouetted rocky sea stacks and pine trees in mist on the very distant horizon. Horizon at y=65% from top. Ample dark sea in bottom 35% with atmospheric silver highlights in the waves fading to near-black in the foreground. Beautiful high-end marine photography, night, minimal, poetic, contrast, restrained color grading, photoreal hyperdetail, consistent elegant starlit and misty appearance. No text, NO moon, without logos or typography, NO UI elements. Vertical full bleed 9:19.
+
+## 首屏预览和缩略图
+
+更换原画或作品后，在项目根目录执行 `node scripts/preview-images.mjs`。它使用 Sharp 生成嵌在样式里的横竖幅小图和 `public/thumbs` 下的预览图。主图仍由浏览器按屏幕比例优先下载，预览图在传输期间填满背景。
+
+## 作品来源
+
+- 照片岛的[《东京塔》](https://photos-island.lzy793222567.chatgpt.site/photos/caa36e61-746d-4822-81d6-dd4326dbd1b7)，使用公开展览的 640 × 960 预览图。光点的落点按红色桁架和照片的局部对比度采样。
+- 《妖精国余响》场景图选自游戏的 fairy-lantern-forest、avalon-meadow 与 camelot-bell-court。
+- 《栅域余烬》选用 gridwake-echo 主视觉和 relay、fog-docks、fault-garden 战场截图。
+- 途屿的三日示例取自行程演示页。漓江配图 [Guilin li river](https://commons.wikimedia.org/wiki/File:Guilin_li_river.jpg) © Mgmoscatello，采用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 许可。使用原图，页面随窗口裁切显示，裁切图沿用同一许可。
+- 标题采用 [Noto Serif SC](../app/fonts/OFL-serif-sc.txt) 中文字形子集与 [Cormorant Garamond](../app/fonts/OFL.txt)。

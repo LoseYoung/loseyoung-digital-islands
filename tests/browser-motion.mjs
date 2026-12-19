@@ -1,76 +1,221 @@
-import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-const runtimeRequire = createRequire(import.meta.url);
-const { chromium } = runtimeRequire(process.env.PLAYWRIGHT_MODULE || 'playwright');
-import fs from 'node:fs/promises';
-const testUrl = process.env.TEST_URL || 'http://localhost:3000/';
-await fs.mkdir('outputs', { recursive: true });
-(async () => {
- const browser = await chromium.launch({ headless: true });
- const result = { cases: [], errors: [] };
- try {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, reducedMotion: 'no-preference' });
-  const page = await context.newPage(); page.on('pageerror', e => result.errors.push(e.message));
-  await page.goto(testUrl, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.documentElement.dataset.motion === 'on');
-  await page.waitForTimeout(2800);
-  const snapshot = () => page.evaluate(() => Object.fromEntries(['.water-motion', '.moon-haze', '.sea-glimmer i', '.distant-lights i', '.horizon-glow'].map(s => { const c=getComputedStyle(document.querySelector(s)); return [s,{opacity:Number(c.opacity), transform:c.transform, animation:c.animationName}]; })));
-  const before=await snapshot();await page.screenshot({path:'outputs/motion-after-a.png'});
-  await page.waitForTimeout(3000);const after=await snapshot();await page.screenshot({path:'outputs/motion-after-b.png'});
-  for(const s of ['.water-motion','.moon-haze','.sea-glimmer i','.horizon-glow']) {
-   assert.notEqual(after[s].animation,'none',s+' must animate');
-   assert.ok(Math.abs(after[s].opacity-before[s].opacity)>.025 || after[s].transform!==before[s].transform,s+' must visibly change over 3 seconds');
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { destinations } from "./catalogue-assertions.mjs";
+
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright");
+const url = process.env.TEST_URL || "http://localhost:3000/";
+const dir = "outputs/portfolio/";
+await mkdir(dir, { recursive: true });
+const browser = await chromium.launch({
+  channel: process.env.CHROME_CHANNEL, headless: true, args: ["--enable-unsafe-swiftshader"],
+});
+const logs = [], failures = [];
+let last;
+const sleep = n => new Promise(resolve => setTimeout(resolve, n));
+
+async function open(width, height, options={}) {
+  const { noGPU, ...config } = options;
+  const page = await browser.newPage({ viewport:{ width,height }, reducedMotion:"no-preference", ...config });
+  last = page;
+  page.setDefaultTimeout(15500);
+  page.on("pageerror", e => failures.push(e.message));
+  page.on("response", r => {
+    if (r.status()>=400 && r.url().startsWith(url)) failures.push(r.status()+" "+r.url());
+  });
+  if (noGPU) await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type,...args) {
+      return type.includes("webgl") ? null : original.call(this,type,...args);
+    };
+  });
+  assert.equal((await page.goto(url,{waitUntil:"domcontentloaded"})).status(), 200);
+  if(config.javaScriptEnabled!==false) await page.locator(".tools").waitFor();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all([".plate",".print .inspect img"].map(selector => document.querySelector(selector).decode()));
+  });
+  return page;
+}
+
+const shot = async (page,name) => {
+  await page.screenshot({path:dir+name+".jpg",quality:91,timeout:14000});
+};
+async function checkLayout(page) {
+  const values = await page.evaluate(() => {
+    const links = [...document.querySelectorAll(".direct")];
+    return { width:innerWidth, height:innerHeight, content:document.documentElement.scrollWidth,
+      source:document.querySelector(".plate").currentSrc.split("/").pop(),
+      visible:links.every(a => {
+        const r=a.getBoundingClientRect();
+        return r.left>=0 && r.right<=innerWidth+1 && r.height>=40 &&
+          r.bottom<=document.querySelector(".front").offsetHeight+1 && a.scrollWidth<=a.clientWidth+1;
+      }),
+    };
+  });
+  logs.push(values);
+  console.log(values);
+  assert.ok(values.width>=values.content, "horizontal overflow");
+  assert.ok(values.visible, "clipped navigation");
+  assert.equal(values.source,values.width<=values.height?"breach-tall.webp":"breach.webp");
+  for (const selector of [".direct",".visit"]) {
+    assert.deepEqual(await page.locator(selector).evaluateAll(links=>links.map(a=>[a.href,a.target,a.rel])),
+      Object.values(destinations).map(dest=>[dest,"_blank","noopener noreferrer"]));
   }
-  result.cases.push('Continuous water, haze, reflected light and horizon change over time'); result.background={before,after};
-  const pending=await page.locator('[data-reveal-state="pending"]').count(); assert.ok(pending>0);
-  await page.locator('.hero-action').first().click();
-  await page.waitForTimeout(1500);
-  const state=await page.evaluate(()=>({pending:document.querySelectorAll('#islands [data-reveal-state="pending"]').length,progress:parseFloat(document.documentElement.style.getPropertyValue('--journey-progress')),marker:document.querySelector('.journey-marker').getAttribute('cy')}));
-  assert.equal(state.pending,0);assert.ok(state.progress>0);assert.ok(Number(state.marker)>0);
-  await page.screenshot({path:'outputs/motion-scroll.png'});
-  result.cases.push('Section links reveal all destination content and advance the illuminated trail');
-  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await page.waitForTimeout(250);
-  await page.getByRole('button',{name:'暂停页面动效'}).click();
-  await page.waitForFunction(()=>document.documentElement.dataset.motion==='off');
-  assert.equal(await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length),0);
-  assert.equal(await page.locator('[data-reveal-state="pending"]').count(),0);
-  await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.motion==='off');
-  result.cases.push('Pause stops every animation, reveals all content and persists after reload');
-  await page.getByRole('button',{name:'开启页面动效'}).click();await page.waitForFunction(()=>document.documentElement.dataset.motion==='on');
-  await context.close();
-  // Development CSS is injected by Vite JavaScript; check script delays against a production build.
-  if (process.env.TEST_PRODUCTION === 'true') {
-  const delayed = await browser.newContext({reducedMotion:'no-preference'});
-  const dp = await delayed.newPage();
-  await dp.route('**/*.js', route => route.abort());
-  await dp.goto(testUrl, {waitUntil:'domcontentloaded'});
-  await dp.waitForTimeout(2800);
-  assert.ok(await dp.evaluate(()=>document.getAnimations().some(a=>a.playState==='running' && a.animationName==='water-drift')));
-  assert.equal(await dp.evaluate(()=>document.documentElement.dataset.motion),undefined);
-  result.cases.push('Background CSS animates even while JavaScript is unavailable or still loading');
-  await delayed.close();
+  assert.equal(await page.locator(".demo-link").getAttribute("href"), destinations.roamisle+"demo");
+  assert.equal(await page.locator(".playground,.throw-star,.playable-cover,.world-map,[id^=play-]").count(),0);
+}
+
+async function go(page,id) {
+  await page.locator(".browse").click();
+  await page.locator('.directory[open] nav a[href="#'+id+'"]').click();
+  await page.locator(".directory").waitFor({state:"hidden"});
+  await page.waitForFunction(id => Math.abs(document.getElementById(id).getBoundingClientRect().top)<2 ||
+    (document.documentElement.scrollHeight-innerHeight-scrollY<2 && document.getElementById(id).getBoundingClientRect().top<innerHeight/2),id);
+  await sleep(220);
+}
+async function gesture(page) {
+  const image = page.locator("#faerie .inspect");
+  await image.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+  const rect = await image.boundingBox();
+  const cdp = await page.context().newCDPSession(page);
+  for (let step=0; step<=8; step++) {
+    await cdp.send("Input.dispatchTouchEvent",{type:step?"touchMove":"touchStart",
+      touchPoints:[{x:rect.x+rect.width*(.78-step*.07),y:rect.y+rect.height*.5}]});
+    await sleep(30);
   }
-  const reduced=await browser.newContext({viewport:{width:1440,height:960},reducedMotion:'reduce'});
-  const rp=await reduced.newPage();await rp.goto(testUrl,{waitUntil:'domcontentloaded'});
-  await rp.waitForFunction(()=>document.documentElement.dataset.motion==='off');
-  assert.equal(await rp.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length),0);
-  await rp.getByRole('button',{name:'开启页面动效'}).click();await rp.waitForFunction(()=>document.documentElement.dataset.motion==='on');
-  assert.ok(await rp.evaluate(()=>document.getAnimations().some(a=>a.playState==='running'&&a.animationName==='water-drift')));
-  result.cases.push('Reduced-motion system preference is respected; explicit opt-in can enable motion');
-  await reduced.close();
-  const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'no-preference'});
-  const mp=await mobile.newPage();await mp.goto(testUrl,{waitUntil:'domcontentloaded'});await mp.waitForFunction(()=>document.documentElement.dataset.motion==='on');await mp.waitForTimeout(2500);
-  assert.equal(await mp.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-  assert.ok(await mp.evaluate(()=>document.getAnimations().some(a=>a.playState==='running'&&a.animationName==='water-drift')));
-  await mp.screenshot({path:'outputs/motion-mobile.png',fullPage:true});
-  await mp.getByRole('button',{name:'暂停页面动效'}).tap();await mp.waitForFunction(()=>document.documentElement.dataset.motion==='off');
-  result.cases.push('Mobile preserves continuous background motion, fits viewport and supports touch pause');
-  await mobile.close();
-  const nojs=await browser.newContext({javaScriptEnabled:false});const np=await nojs.newPage();await np.goto(testUrl,{waitUntil:'domcontentloaded'});
-  assert.ok(await np.getByRole('heading',{name:'Selected Islands'}).isVisible());await np.waitForTimeout(2800);assert.equal(await np.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length),0);await nojs.close();
-  result.cases.push('Catalogue remains readable without JavaScript');
-  assert.deepEqual(result.errors,[]);
-  await fs.writeFile('outputs/motion-verification.json',JSON.stringify(result,null,2));
-  console.log(JSON.stringify(result,null,2));
- } finally { await browser.close(); }
-})().catch(e=>{console.error(e);process.exitCode=1});
+  await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+  await cdp.detach();
+  await page.locator('#faerie .choices button:nth-child(2)[aria-pressed=true]').waitFor();
+  assert.equal(await page.locator("dialog[open]").count(),0);
+}
+async function tour(mobile) {
+  const name=mobile?"phone":"desktop";
+  const page = mobile ? await open(390,844,{isMobile:true,hasTouch:true}) : await open(1440,900);
+  const el=sel=>page.locator(sel);
+  await checkLayout(page);
+  await el(".sea[data-running=true]").waitFor();
+  await el(".lights[data-running=true]").waitFor();
+  await sleep(1200);
+  await shot(page,name);
+  if(!mobile) {
+    await el(".browse").click();
+    await el('.directory[open] a[href="#gridwake"]').hover();
+    await sleep(750);
+    await shot(page,name+"-menu");
+    await page.keyboard.press("Escape");
+    await el(".direct").first().hover();
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector(".loupe")).opacity==="1");
+    await page.mouse.move(1100,695,{steps:6});
+    await page.mouse.click(1000,700);
+    await el(".sound").click();
+    await el(".sound[aria-pressed=true]").waitFor();
+    await el(".sound").click();
+    await el(".sound[aria-pressed=false]").waitFor();
+  }
+  await page.evaluate(()=>window.scrollTo({top:document.querySelector(".front").offsetHeight*.57,behavior:"instant"}));
+  await el(".sequence[data-past=true]").waitFor();
+  assert.equal(await el(".sea[data-running=true]").count(),0);
+  await sleep(310);
+  await shot(page,name+"-lights");
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+  await el(".sea[data-running=true]").waitFor();
+  await el(".read").click();
+  await page.waitForFunction(()=>Math.abs(document.getElementById("photos").getBoundingClientRect().top)<2);
+  await el(".lights[data-running=true]").waitFor({state:"detached"});
+  await shot(page,name+"-photo");
+  await el(".print .inspect").click();
+  await el("dialog[open] .picture-scale").click();
+  await el('dialog[open] .picture-scale[aria-pressed=true]').waitFor();
+  await page.keyboard.press("Escape");
+  await go(page,"faerie");
+  if (mobile) await gesture(page);
+  else {
+    await el("#faerie .choices button").first().focus();
+    await page.keyboard.press("ArrowRight");
+    await el('#faerie .choices button:nth-child(2)[aria-pressed=true]:focus').waitFor();
+  }
+  await el('#faerie .inspect img[src$="meadow.webp"]').waitFor();
+  await sleep(600);
+  await shot(page,name+"-faerie");
+  await go(page,"gridwake");
+  await el("#gridwake .choices button").nth(2).click();
+  await el('#gridwake .inspect img[src$="docks.webp"]').waitFor();
+  await sleep(600);
+  await shot(page,name+"-gridwake");
+  await el("#gridwake .zoom-badge").click();
+  await page.keyboard.press("ArrowLeft");
+  await el('dialog[open] img[src$="relay.webp"]').waitFor();
+  await el('dialog[open] [aria-label="下一张"]').click();
+  await el('dialog[open] img[src$="docks.webp"]').waitFor();
+  await sleep(500);
+  await shot(page,name+"-viewer");
+  await el("dialog[open] .close").click();
+  await go(page,"roamisle");
+  for(const [i,time] of ["14:00","09:30","09:00"].entries()){
+    await el(".days button").nth(i).click();
+    await page.waitForFunction(time=>document.querySelector(".itinerary time").textContent===time,time);
+  }
+  await shot(page,name+"-roamisle");
+  await el(".motion-toggle").click();
+  await el("html[data-motion=off]").waitFor();
+  await el(".nav .wordmark").click();
+  await page.waitForFunction(()=>scrollY<2);
+  assert.equal(await el(".front").evaluate(n=>n.inert),false);
+  await page.reload();
+  await el(".tools").waitFor();
+  await el("html[data-motion=off]").waitFor();
+  assert.equal(await el("canvas[data-running]").count(),0);
+  await el(".motion-toggle").click();
+  await el(".sea[data-running=true]").waitFor();
+  await el(".direct").last().focus();
+  await page.keyboard.press("Tab");
+  await page.waitForFunction(()=>document.activeElement.matches(".print .inspect") && scrollY>=document.querySelector(".front").offsetHeight-3);
+  await page.close();
+  console.log(name+" navigation, gestures, lightboxes and motion passed");
+}
+try {
+  // 暂缓高清原图下载，验证响应式首屏在慢网下也有完整的内嵌画面。
+  const cold=await browser.newPage({viewport:{width:1280,height:800}});
+  const blocks=[];
+  await cold.route("**/breach*.webp",route=>{ blocks.push(route); });
+  await cold.goto(url,{waitUntil:"domcontentloaded"});
+  await cold.locator(".tools").waitFor();
+  await cold.waitForFunction(()=>getComputedStyle(document.querySelector(".exposure")).backgroundImage.includes("data:image/webp"));
+  await sleep(1150);
+  await shot(cold,"early");
+  assert.ok(blocks.length);
+  for(const block of blocks) await block.continue();
+  await cold.locator(".sea[data-running=true]").waitFor({timeout:45000});
+  await cold.close();
+  await tour(false);
+  await tour(true);
+  for (const [width,height,config] of [[320,568,{javaScriptEnabled:false}],[768,1024,{reducedMotion:"reduce"}],
+    [844,390,{reducedMotion:"reduce"}],[1024,768,{noGPU:true}],[1920,1080,{noGPU:true}]]) {
+    const page=await open(width,height,config);
+    await checkLayout(page);
+    if(config.javaScriptEnabled===false) assert.ok(await page.locator(".tools").isHidden());
+    if(config.reducedMotion==="reduce") await page.locator("html[data-motion=off]").waitFor();
+    assert.equal(await page.locator("canvas[data-running]").count(),0);
+    assert.equal(await page.locator(".front").evaluate(n=>getComputedStyle(n).position),"relative");
+    await page.locator(".read").click();
+    if(config.javaScriptEnabled===false) {
+      await page.waitForURL(/#photos$/,{waitUntil:"commit"});
+      // 禁用脚本后，测试端直接轮询布局，避免依赖页面里的 requestAnimationFrame。
+      const anchor=page.locator("#photos");
+      for(let i=0;i<40 && Math.abs((await anchor.boundingBox()).y)>=2;i++) await sleep(50);
+      assert.ok(Math.abs((await anchor.boundingBox()).y)<2);
+    } else await page.waitForFunction(()=>Math.abs(document.getElementById("photos").getBoundingClientRect().top)<2);
+    assert.equal(await page.locator(".print").evaluate(n=>getComputedStyle(n).opacity),"1");
+    await page.close();
+  }
+  assert.deepEqual(failures,[]);
+  console.log("Responsive, reduced motion, no JS and no WebGL checks passed");
+} catch (error) {
+  if(last && !last.isClosed()) await shot(last,"failure").catch(()=>{});
+  console.error(failures);
+  throw error;
+} finally {
+  await browser.close();
+  await writeFile(dir+"report.json",JSON.stringify({logs,failures},null,2));
+}
