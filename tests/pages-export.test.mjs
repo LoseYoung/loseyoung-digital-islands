@@ -12,21 +12,10 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ??
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ||
   `https://${owner.toLowerCase()}.github.io${basePath}`).replace(/\/$/, "");
 
-test("Pages 导出完整门户并保留四个子站入口", async () => {
+test("Pages 导出完整海图、分享图并保留四个子站入口", async () => {
   const html = await readFile(resolve(output, "index.html"), "utf8");
   assertCatalogue(html);
-  for (const text of ["Digital Islands", "照片岛", "妖精国余响", "栅域余烬", "途屿"]) {
-    assert.ok(html.includes(text), `缺少门户内容：${text}`);
-  }
-  for (const host of [
-    "photos-island.lzy793222567.chatgpt.site",
-    "faerie-britain-echoes.lzy793222567.chatgpt.site",
-    "digital-island-gridwake.lzy793222567.chatgpt.site",
-    "roamisle.lzy793222567.chatgpt.site",
-  ]) {
-    assert.ok(html.includes(`href="https://${host}/"`), `缺少子站链接：${host}`);
-  }
-  assert.ok(html.includes(`content="${siteUrl}/nocturnes/photos.webp"`), "分享图必须使用 Pages 发布地址");
+  assert.ok(html.includes(`content="${siteUrl}/archipelago.webp"`), "分享图必须使用 Pages 发布地址");
   assert.doesNotMatch(html, /localhost:3000|portal\.example|codex-preview/);
 });
 
@@ -44,10 +33,16 @@ test("Pages 的图片、脚本和样式均能在发布子目录中找到", async
     assert.ok(file.startsWith(output + "/") || file.startsWith(output + "\\"), "资源不能越出发布目录");
     await access(file);
   }
-  for (const id of ["photos", "faerie", "gridwake", "roamisle", "studies"]) {
-    const filename = `nocturnes/${id}.webp`;
+  for (const filename of ["archipelago.webp", "nocturnes/studies.webp"]) {
     assert.ok(html.includes(`src="${basePath}/${filename}"`), `缺少封面或背景引用：${filename}`);
     await access(resolve(output, filename));
+  }
+  assert.ok(html.includes(`srcSet="${basePath}/archipelago-portrait.webp"`) ||
+    html.includes(`srcset="${basePath}/archipelago-portrait.webp"`), "竖屏海图缺少发布子路径");
+  await access(resolve(output, "archipelago-portrait.webp"));
+  // 目录或岛屿详情按需载入的图也必须存在于导出目录。
+  for (const id of ["photos", "faerie", "gridwake", "roamisle"]) {
+    await access(resolve(output, `nocturnes/${id}.webp`));
   }
   await access(resolve(output, "moonlit-ocean-pramod-tiwari.jpg"));
 });

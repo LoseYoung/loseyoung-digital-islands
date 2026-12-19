@@ -1,140 +1,257 @@
-import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-const runtimeRequire = createRequire(import.meta.url);
-const { chromium } = runtimeRequire(process.env.PLAYWRIGHT_MODULE || 'playwright');
-import fs from 'node:fs/promises';
-const testUrl = process.env.TEST_URL || 'http://localhost:3000/';
-await fs.mkdir('outputs', { recursive: true });
-(async () => {
- const browser = await chromium.launch({ headless: true, channel: process.env.CHROME_CHANNEL });
- const result = { cases: [], errors: [] };
- try {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, reducedMotion: 'no-preference' });
-  const page = await context.newPage(); page.on('pageerror', e => result.errors.push(e.message));
-  await page.goto(testUrl, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.documentElement.dataset.motion === 'on');
-  await page.waitForFunction(() => document.querySelector('.scene[data-active=true] img').naturalWidth > 0);
-  const animations = () => page.evaluate(() => ['.beacon i', '.moon-haze', '.sea-glimmer', '.fog'].map(s => {
-    const element = document.querySelector(s);
-    const css = getComputedStyle(element);
-    return [s, css.animationName, css.opacity, css.transform];
-  }));
-  const before = await animations();
-  await page.waitForFunction(samples => samples.every(([selector, , opacity, transform]) => {
-    const css = getComputedStyle(document.querySelector(selector));
-    return css.opacity !== opacity || css.transform !== transform;
-  }), before, {timeout: 10000});
-  const after = await animations();
-  for (const [i, [selector, name]] of after.entries()) {
-    assert.notEqual(name, 'none', selector + ' must animate');
-    assert.notDeepEqual(after[i], before[i], selector + ' must change over time');
-  }
-  await page.screenshot({path: 'outputs/motion-desktop.png'});
-  result.cases.push('Beacon, moonlight, reflected light and horizon animate while idle');
-  await page.locator('.lunar-switch').click();
-  assert.equal(await page.locator('.stop[aria-current]').getAttribute('href'),'#faerie');
-  await page.keyboard.press('ArrowLeft');
-  await page.waitForSelector('.scene[data-scene=photos][data-active=true]');
-  const track = await page.locator('.stops').boundingBox();
-  await page.mouse.move(track.x+track.width*.125, track.y+track.height*.55);
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { destinations } from "./catalogue-assertions.mjs";
+
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright");
+const testUrl = process.env.TEST_URL || "http://localhost:3000/";
+const result = { cases: [], errors: [] };
+const islands = Object.keys(destinations);
+const pin = (page, id) => page.locator(`.pin[data-id="${id}"]`);
+const desktop = { width: 1440, height: 960 };
+
+await mkdir("outputs", { recursive: true });
+const browser = await chromium.launch({ headless: true, channel: process.env.CHROME_CHANNEL });
+
+async function openPage(options = {}, blockScripts = false) {
+  const page = await browser.newPage({ viewport: desktop, reducedMotion: "no-preference", ...options });
+  page.on("pageerror", error => result.errors.push(error.message));
+  if (blockScripts) await page.route(/\.js(?:\?|$)/, route => route.abort());
+  await page.goto(testUrl, { waitUntil: "domcontentloaded" });
+  const image = await page.locator('.world-map img[src$="/archipelago.webp"]').evaluate(async img => {
+    await img.decode();
+    return img.currentSrc;
+  });
+  assert.ok(image.endsWith(options.isMobile ? "/archipelago-portrait.webp" : "/archipelago.webp"), image);
+  assert.equal(await page.locator(".pin").count(), 4);
+  assert.equal(await page.locator("#about").count(), 0);
+  return page;
+}
+
+async function animating(page) {
+  await page.waitForFunction(() => document.documentElement.dataset.motion === "on");
+  // 软件渲染环境可能只有静态图。支持 WebGL 时还要确认海面真正启动。
+  const supportsGL = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl"));
+  if (supportsGL) await page.waitForSelector('.world-map canvas[data-running="true"]');
+  await page.waitForFunction(() => document.querySelector(".world-map").getAnimations({ subtree: true })
+    .some(a => a.playState === "running" && a.effect.getTiming().iterations === Infinity));
+}
+
+async function paused(page) {
+  await page.waitForFunction(() => document.documentElement.dataset.motion === "off");
+  await page.waitForSelector('.world-map canvas[data-running="true"]', { state: "detached" });
+  assert.equal(await page.evaluate(() => document.getAnimations().filter(a => a.playState === "running").length), 0);
+  assert.equal(await page.locator('[data-reveal-state="pending"]').count(), 0);
+}
+
+async function position(page) {
+  return page.locator(".atlas-camera").evaluate(async element => {
+    // 等待本次镜头推拉的有限过渡，忽略海雾等循环动画。
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const transitions = element.getAnimations().filter(a => Number.isFinite(a.effect.getTiming().iterations));
+    await Promise.allSettled(transitions.map(a => a.finished));
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+}
+
+async function destination(page, id) {
+  const sail = page.locator(".landfall .sail");
+  await page.locator(`.landfall .sail[href="${destinations[id]}"]`).waitFor();
+  assert.equal(await sail.getAttribute("href"), destinations[id]);
+  assert.equal(await sail.getAttribute("target"), "_blank");
+  assert.equal(await sail.getAttribute("rel"), "noopener noreferrer");
+  assert.equal(await page.locator(`#${id} .island-caption`).getAttribute("href"), destinations[id]);
+}
+
+async function verifyZoom(page) {
+  const start = await position(page);
+  await page.locator(".zoom-in").click();
+  const close = await position(page);
+  assert.ok(close.width > start.width, "放大按钮没有改变海图比例");
+
+  // 只从可拖动海面开始，避免误点岛屿或导航。
+  const [x, y] = await page.locator(".world-map").evaluate(map => {
+    for (let y = innerHeight * .42; y < innerHeight * .85; y += 16) {
+      for (let x = innerWidth * .4; x < innerWidth * .85; x += 16) {
+        const node = document.elementFromPoint(x, y);
+        if (map.contains(node) && !node.closest("a, button")) return [x, y];
+      }
+    }
+    throw new Error("没有找到可拖动的海面");
+  });
+  await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(track.x+track.width*.62,track.y+track.height*.3,{steps:10});
+  await page.mouse.move(x - 100, y + 30, { steps: 8 });
   await page.mouse.up();
-  assert.equal(await page.locator('.stop[aria-current]').getAttribute('href'),'#gridwake');
-  await page.locator('.stop[href="#photos"]').click();
-  await page.locator('.sound').click();
-  await page.waitForSelector('.sound[aria-pressed=true]');
-  await page.locator('.sound').click();
-  await page.waitForSelector('.sound[aria-pressed=false]');
-  await page.getByRole('button',{name:'上一座岛屿'}).click();
-  await page.waitForSelector('.scene[data-scene=roamisle][data-active=true]');
-  await page.keyboard.press('ArrowRight');
-  await page.waitForSelector('.scene[data-scene=photos][data-active=true]');
-  for (const id of ['photos', 'faerie', 'gridwake', 'roamisle']) {
-    const stop = page.locator('.stop[href="#' + id + '"]');
-    await stop.click();
-    assert.equal(await stop.getAttribute('aria-current'), 'true');
-    assert.equal(await page.locator('.scene[data-active=true]').getAttribute('data-scene'), id);
-    assert.equal(await page.locator('.sail').getAttribute('href'), await page.locator('#' + id + ' .island-caption').getAttribute('href'));
-    await page.locator('.sample').click();
-    const play = page.locator('#play-' + id);
+  const panned = await position(page);
+  assert.ok(Math.abs(panned.x - close.x) > 10, "拖动未移动海图");
+  await page.locator(".zoom-out").click();
+  assert.ok((await position(page)).width < close.width);
+  await page.locator(".zoom-in").click();
+  await page.locator(".reset-map").click();
+  const home = await position(page);
+  for (const axis of ["x", "y", "width", "height"]) assert.ok(Math.abs(home[axis] - start[axis]) < 1, axis);
+}
+
+async function verifyDesktop() {
+  const page = await openPage();
+  await animating(page);
+  const firstFrame = await page.locator(".beacon i, .wisp, .spire").evaluateAll(nodes => nodes.map(node => {
+    const { opacity, transform, filter } = getComputedStyle(node);
+    return [opacity, transform, filter];
+  }));
+  await page.waitForFunction(samples => [...document.querySelectorAll(".beacon i, .wisp, .spire")].some((node, i) => {
+    const { opacity, transform, filter } = getComputedStyle(node);
+    return opacity !== samples[i][0] || transform !== samples[i][1] || filter !== samples[i][2];
+  }), firstFrame);
+  await page.screenshot({ path: "outputs/motion-desktop.png" });
+  await verifyZoom(page);
+  await page.locator(".clear-view").click();
+  await page.locator(".hero[data-quiet=true]").waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator(".hero[data-quiet=false]").waitFor();
+  result.cases.push("Animated map loads, zooms, pans and resets");
+  const sound = page.locator(".sound");
+  assert.equal(await sound.getAttribute("aria-pressed"), "false");
+  await sound.click();
+  await page.waitForSelector('.sound[aria-pressed="true"]');
+  await sound.click();
+  await page.waitForSelector('.sound[aria-pressed="false"]');
+
+  const overview = await position(page);
+  await pin(page, "photos").focus();
+  await page.keyboard.press("Enter");
+  await destination(page, "photos");
+  assert.ok((await position(page)).width > overview.width, "进入岛屿应推近镜头");
+  await page.keyboard.press("ArrowLeft");
+  await destination(page, "roamisle");
+  await page.keyboard.press("ArrowRight");
+  await destination(page, "photos");
+  await page.locator(".go-next").click();
+  await destination(page, "faerie");
+  await page.keyboard.press("Escape");
+  await page.locator(".landfall").waitFor({ state: "hidden" });
+  result.cases.push("Sound, keyboard selection, wraparound, next island and Escape work");
+
+  await page.locator(".menu").click();
+  await page.locator(".directory nav a").filter({ hasText: "栅域余烬" }).click();
+  await page.locator(".directory").waitFor({ state: "hidden" });
+  await destination(page, "gridwake");
+  await page.locator(".back-map").click();
+  await page.locator(".landfall").waitFor({ state: "hidden" });
+
+  for (const id of islands) {
+    await position(page);
+    await pin(page, id).click();
+    await destination(page, id);
+    await page.locator(".landfall .sample").click();
+    const play = page.locator("#play-" + id);
     await play.waitFor();
-    await play.locator('.cover-engine > *').first().waitFor({state:'attached'});
-    assert.ok(await play.evaluate(el => el.getBoundingClientRect().top >= document.querySelector('.masthead').offsetHeight - 1));
-    await play.getByRole('button', {name:/收起/}).click();
-    await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
-    assert.ok((await page.locator('.sample').innerText()).includes('继续'));
+    await play.locator(".cover-engine > *").first().waitFor({ state: "attached" });
+    assert.ok(await play.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return box.top >= -1 && box.top < innerHeight && box.bottom > 0;
+    }), id + " 试玩区未滚入视口");
+    await play.getByRole("button", { name: /收起/ }).click();
+    await play.waitFor({ state: "hidden" });
+    assert.match(await page.locator("#" + id + " .cover-launch").innerText(), /继续/);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    if (await page.locator(".landfall").isVisible()) await page.locator(".back-map").click();
   }
-  result.cases.push('Optional sound, arrows, wraparound, four scene links, inline launches and resume cues');
-  await page.locator('.view-toggle').click();
-  await page.waitForSelector('.hero[data-quiet=true]');
-  assert.ok(await page.locator('.exhibit').evaluate(el => el.inert));
-  await page.keyboard.press('Escape');
-  await page.waitForSelector('.hero[data-quiet=false]');
-  await page.getByRole('button',{name:'打开导航'}).click();
-  await page.locator('nav a[href="#islands"]').click();
-  await page.waitForFunction(() => document.getElementById('islands').getBoundingClientRect().top < 120);
-  assert.equal(await page.locator('nav').isVisible(),false);
-  assert.equal(await page.locator('#about').count(),0);
-  await page.locator('.top-link').click();
+  await page.locator('.hero a[href="#islands"]:visible').first().click();
+  await page.waitForFunction(() => document.getElementById("islands").getBoundingClientRect().top < 125);
+  await page.locator(".top-link").click();
   await page.waitForFunction(() => scrollY < 1);
-  result.cases.push('Viewing mode, Escape, gallery navigation and back to top work');
-  await page.getByRole('button',{name:'暂停页面动效'}).click();
-  await page.waitForFunction(()=>document.documentElement.dataset.motion==='off');
-  assert.equal(await page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length),0);
-  assert.equal(await page.locator('[data-reveal-state="pending"]').count(),0);
-  await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.motion==='off');
-  result.cases.push('Pause stops every animation, reveals all content and persists after reload');
-  await page.getByRole('button',{name:'开启页面动效'}).click();await page.waitForFunction(()=>document.documentElement.dataset.motion==='on');
-  await context.close();
-  // Development CSS is injected by Vite JavaScript; check script delays against a production build.
-  if (process.env.TEST_PRODUCTION === 'true') {
-  const delayed = await browser.newContext({reducedMotion:'no-preference'});
-  const dp = await delayed.newPage();
-  await dp.route('**/*.js', route => route.abort());
-  await dp.goto(testUrl, {waitUntil:'domcontentloaded'});
-  await dp.waitForTimeout(2800);
-  assert.ok(await dp.evaluate(()=>document.getAnimations().some(a=>a.playState==='running' && a.animationName==='water-drift')));
-  assert.equal(await dp.evaluate(()=>document.documentElement.dataset.motion),undefined);
-  result.cases.push('Background CSS animates even while JavaScript is unavailable or still loading');
-  await delayed.close();
+  result.cases.push("Directory, all four destinations, inline launches, resume controls and gallery navigation work");
+
+  await page.locator(".motion-toggle").click();
+  await paused(page);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await paused(page);
+  await page.locator(".motion-toggle").click();
+  await animating(page);
+  result.cases.push("Pause stops the ocean and animations, persists after reload and can be reversed");
+  await page.close();
+}
+
+async function verifyMobile() {
+  const page = await openPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await animating(page);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: "outputs/motion-mobile.png", fullPage: true });
+  for (const id of islands) {
+    const marker = pin(page, id);
+    const box = await marker.boundingBox();
+    assert.ok(box && box.x + box.width / 2 > 0 && box.x + box.width / 2 < 390, id + " 超出手机可视区域");
+    await marker.tap();
+    await destination(page, id);
+    await page.locator(".back-map").tap();
+    await page.locator(".landfall").waitFor({ state: "hidden" });
+    await position(page);
   }
-  const reduced=await browser.newContext({viewport:{width:1440,height:960},reducedMotion:'reduce'});
-  const rp=await reduced.newPage();await rp.goto(testUrl,{waitUntil:'domcontentloaded'});
-  await rp.waitForFunction(()=>document.documentElement.dataset.motion==='off');
-  assert.equal(await rp.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length),0);
-  await rp.getByRole('button',{name:'开启页面动效'}).click();await rp.waitForFunction(()=>document.documentElement.dataset.motion==='on');
-  assert.ok(await rp.evaluate(()=>document.getAnimations().some(a=>a.playState==='running'&&a.animationName==='water-drift')));
-  result.cases.push('Reduced-motion system preference is respected; explicit opt-in can enable motion');
+  // 直接点城堡，快速横甩，再用第一次轻触返回。不要依赖第二次轻触清除浏览器惯性。
+  await page.touchscreen.tap(275,273);
+  await destination(page, "faerie");
+  const input = await page.context().newCDPSession(page);
+  for (const [type,x] of [["touchStart",298],["touchMove",218],["touchMove",123],["touchEnd",null]]) {
+    await input.send("Input.dispatchTouchEvent", { type, touchPoints: x ? [{ x, y:280 }] : [] });
+  }
+  await destination(page, "gridwake");
+  await input.detach();
+  await page.locator(".back-map").tap();
+  await page.locator(".landfall").waitFor({ state:"hidden" });
+  await page.locator(".motion-toggle").tap();
+  await paused(page);
+  result.cases.push("Mobile fits the viewport and supports selecting all four landmarks, returning and pausing");
+  await page.close();
+}
+
+async function verifyFallbacks() {
+  const reduced = await openPage({ reducedMotion: "reduce" });
+  await paused(reduced);
+  await pin(reduced, "photos").click();
+  await destination(reduced, "photos");
+  await reduced.keyboard.press("Escape");
+  await reduced.locator(".motion-toggle").click();
+  await animating(reduced);
+  result.cases.push("Reduced-motion preference allows map navigation and explicit opt-in");
   await reduced.close();
-  const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'no-preference'});
-  const mp=await mobile.newPage();await mp.goto(testUrl,{waitUntil:'domcontentloaded'});await mp.waitForFunction(()=>document.documentElement.dataset.motion==='on');await mp.waitForTimeout(2500);
-  assert.equal(await mp.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-  assert.ok(await mp.evaluate(()=>document.getAnimations().some(a=>a.playState==='running'&&a.animationName==='water-drift')));
-  await mp.screenshot({path:'outputs/motion-mobile.png',fullPage:true});
-  const cdp = await mobile.newCDPSession(mp);
-  // Space touch samples like an actual swipe. A zero-duration synthetic fling
-  // can suppress the following tap in Chromium.
-  for (let i = 0; i <= 14; i++) {
-    const type = i === 0 ? 'touchStart' : i === 14 ? 'touchEnd' : 'touchMove';
-    await cdp.send('Input.dispatchTouchEvent',{type,touchPoints: i === 14 ? [] : [{x:288 - i * 15,y:320}]});
-    await mp.waitForTimeout(i === 13 ? 155 : 24);
+
+  // 开发模式由 Vite 脚本注入样式，只有生产构建才能检查延迟加载的样式回退。
+  if (process.env.TEST_PRODUCTION === "true") {
+    const delayed = await openPage({}, true);
+    assert.equal(await delayed.evaluate(() => document.documentElement.dataset.motion), undefined);
+    assert.ok(await delayed.evaluate(() => document.querySelector(".world-map").getAnimations({ subtree: true })
+      .some(a => a.playState === "running" && a.effect.getTiming().iterations === Infinity)));
+    assert.equal(await delayed.locator(".tools").isVisible(), false);
+    result.cases.push("CSS animation and the complete map remain available before hydration");
+    await delayed.close();
   }
-  await mp.waitForSelector('.scene[data-scene=faerie][data-active=true]');
-  await mp.waitForFunction(() => document.querySelector('.tide').getBoundingClientRect().bottom >= document.querySelector('.hero').getBoundingClientRect().bottom - 2);
-  await mp.waitForFunction(() => getComputedStyle(document.querySelector('.scene[data-scene=faerie]')).opacity === '1');
-  await mp.getByRole('button',{name:'打开导航'}).tap();
-  await mp.locator('nav a[href="#islands"]').tap();
-  await mp.waitForFunction(() => document.getElementById('islands').getBoundingClientRect().top < 95);
-  assert.equal(await mp.locator('nav').isVisible(),false);
-  await mp.getByRole('button',{name:'暂停页面动效'}).tap();await mp.waitForFunction(()=>document.documentElement.dataset.motion==='off');
-  result.cases.push('Mobile preserves continuous background motion, fits viewport and supports touch pause');
-  await mobile.close();
-  const nojs=await browser.newContext({javaScriptEnabled:false});const np=await nojs.newPage();await np.goto(testUrl,{waitUntil:'domcontentloaded'});
-  assert.ok(await np.getByRole('heading',{name:'Island Playground'}).isVisible());await np.waitForTimeout(2800);assert.equal(await np.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running').length),0);await nojs.close();
-  result.cases.push('Catalogue remains readable without JavaScript');
-  assert.deepEqual(result.errors,[]);
-  await fs.writeFile('outputs/motion-verification.json',JSON.stringify(result,null,2));
-  console.log(JSON.stringify(result,null,2));
- } finally { await browser.close(); }
-})().catch(e=>{console.error(e);process.exitCode=1});
+  const nojs = await openPage({ javaScriptEnabled: false });
+  assert.ok(await nojs.getByRole("heading", { name: /Playground/i }).isVisible());
+  assert.equal(await nojs.evaluate(() => document.getAnimations().filter(a => a.playState === "running").length), 0);
+  assert.equal(await nojs.locator(".cover-launch:visible").count(), 0);
+  for (const id of islands) {
+    assert.ok(await pin(nojs, id).isVisible());
+    assert.equal(await pin(nojs, id).getAttribute("href"), "#" + id);
+    const exit = nojs.locator("#" + id + " .island-caption");
+    assert.ok(await exit.isVisible());
+    assert.equal(await exit.getAttribute("href"), destinations[id]);
+  }
+  await pin(nojs, "gridwake").click();
+  await nojs.waitForURL(/#gridwake$/);
+  result.cases.push("Without scripts, anchors reach the gallery and every external destination remains available");
+  await nojs.close();
+}
+
+try {
+  await verifyDesktop();
+  await verifyMobile();
+  await verifyFallbacks();
+  assert.deepEqual(result.errors, []);
+  await writeFile("outputs/motion-verification.json", JSON.stringify(result, null, 2));
+  console.log(JSON.stringify(result, null, 2));
+} finally {
+  await browser.close();
+}

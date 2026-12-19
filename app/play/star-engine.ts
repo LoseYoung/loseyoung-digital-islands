@@ -14,7 +14,22 @@ export function mountStar(host: HTMLElement, report: (message: string) => void) 
   let pointer: number | null = null, dragged = false, origin: Point = { x: .82, y: .14 };
   let samples: { point: Point; time: number }[] = [];
   let suppressClick = false;
-  const goal = { x: .5, y: .73 };
+  const portrait = matchMedia("(max-aspect-ratio: 9/10)");
+  const goal = { x:.47, y:.883 };
+  // 横图的水道在港口前方，竖图的水道在两座近岛之间。落点预览和实际轨迹共用同一投影。
+  const overWater = (start:Point, velocity:Point) => {
+    const hops = makeSkipPlan(start, velocity);
+    const tall = portrait.matches;
+    return hops.map((hop, i) => {
+      const x = hop.to.x;
+      // 竖图将投掷范围限制在石塔以西，横图将落点放在岸线以南。
+      if (tall) hop.to.x = .08 + x*.48;
+      const offset = tall ? -.005 : .025;
+      hop.to.y = goal.y + offset - i*(tall ? .006 : .011);
+      hop.height *= tall ? .54 : .69;
+      return hop;
+    });
+  };
   const drawGoal = (alpha = .24) => {
     ctx.strokeStyle = `rgba(215,226,200,${alpha})`; ctx.lineWidth = 1;
     ctx.setLineDash([3, 8]); ctx.beginPath(); ctx.ellipse(goal.x * width, goal.y * height, width * .045, height * .024, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
@@ -32,7 +47,10 @@ export function mountStar(host: HTMLElement, report: (message: string) => void) 
     pointer = null; samples = []; restore(); ctx.clearRect(0, 0, width, height);
   };
   const resize = () => {
-    cancel(); const rect = host.getBoundingClientRect(); width = rect.width; height = rect.height;
+    cancel();
+    goal.x = portrait.matches ? .4 : .47;
+    goal.y = portrait.matches ? .633 : .883;
+    const rect = host.getBoundingClientRect(); width = rect.width; height = rect.height;
     const ratio = Math.min(window.devicePixelRatio || 1, 1.25, 1600 / Math.max(width, height, 1));
     canvas.width = Math.max(1, Math.round(width * ratio)); canvas.height = Math.max(1, Math.round(height * ratio));
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -103,7 +121,7 @@ export function mountStar(host: HTMLElement, report: (message: string) => void) 
   };
   const launch = (start: Point, velocity: Point) => {
     cancelAnimationFrame(frame); ctx.clearRect(0, 0, width, height);
-    plan = makeSkipPlan(start, velocity); index = 0; hopStart = performance.now(); rings = []; trail = [];
+    plan = overWater(start, velocity); index = 0; hopStart = performance.now(); rings = []; trail = [];
     if (!motionAllowed()) {
       // 减少动态效果时提供等价结果和静态落点，不强行播放飞行。
       rings = plan.map((hop, i) => ({ ...hop.to, at: hopStart - 500, scale: 1 - i * .085 }));
@@ -130,7 +148,7 @@ export function mountStar(host: HTMLElement, report: (message: string) => void) 
     if (dragged) {
       button.style.left = `${p.x * 100}%`; button.style.top = `${p.y * 100}%`;
       ctx.clearRect(0, 0, width, height); drawGoal(.4);
-      const landing = makeSkipPlan(p, releaseVelocity(samples, p, time))[0].to;
+      const landing = overWater(p, releaseVelocity(samples, p, time))[0].to;
       ctx.strokeStyle = "rgba(219,234,230,.34)"; ctx.lineWidth = 1; ctx.setLineDash([2,6]);
       ctx.beginPath(); ctx.moveTo(p.x * width, p.y * height); ctx.lineTo(landing.x * width, landing.y * height); ctx.stroke(); ctx.setLineDash([]);
       ctx.beginPath(); ctx.ellipse(landing.x * width, landing.y * height, 16, 4, 0, 0, Math.PI * 2); ctx.stroke();
@@ -151,7 +169,7 @@ export function mountStar(host: HTMLElement, report: (message: string) => void) 
     if (suppressClick) { suppressClick = false; return; }
     if (busy) return;
     announce(); const rect = button.getBoundingClientRect(), parent = host.getBoundingClientRect();
-    launch({ x: (rect.left + rect.width / 2 - parent.left) / width, y: (rect.top + rect.height / 2 - parent.top) / height }, { x: -.95, y: .22 });
+    launch({ x: (rect.left + rect.width / 2 - parent.left) / width, y: (rect.top + rect.height / 2 - parent.top) / height }, { x: portrait.matches ? 1.18 : -.95, y: .22 });
   }, { signal });
   button.addEventListener("pointercancel", cancel, { signal });
   button.addEventListener("lostpointercapture", () => { if (pointer !== null) cancel(); }, { signal });

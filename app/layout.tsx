@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import "./seascape.css";
+import "./atlas.css";
 import "./playgrounds.css";
 import "./aim-trainer.css";
 import "./craft-playgrounds.css";
 import "./interactive-journeys.css";
-import "./instrument.css";
+
 import "./gallery.css";
 
 const title = "Digital Islands · LoseYoung";
@@ -23,9 +23,9 @@ export const metadata: Metadata = {
     description,
     type: "website",
     url: `${siteUrl}/`,
-    images: [{ url: `${siteUrl}/nocturnes/photos.webp`, width: 1672, height: 941, alt: "LoseYoung 数字岛屿门户" }],
+    images: [{ url: `${siteUrl}/archipelago.webp`, width: 1672, height: 941, alt: "LoseYoung 数字岛屿门户" }],
   },
-  twitter: { card: "summary_large_image", title, description, images: [`${siteUrl}/nocturnes/photos.webp`] },
+  twitter: { card: "summary_large_image", title, description, images: [`${siteUrl}/archipelago.webp`] },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

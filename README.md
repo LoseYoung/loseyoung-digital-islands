@@ -31,10 +31,10 @@ The covers now remember the current session: close, scroll away, or switch tabs 
 
 ## Current Experience
 
-- Tap the moon, drag the curved selector, choose a seal, swipe the sky or use the left and right arrow keys. The full-screen index provides direct access to every scene and the playground. The scene, title, website link and playable piece change together.
-- The lighthouse, forest ruins, outpost and sailboat share a moonlit horizon. Three wave scales shape the WebGL reflections. Pointer movement, taps and skipping stars disturb the water. CSS keeps the lights and mist moving when WebGL is unavailable. The original photograph by Pramod Tiwari remains in the darkroom.
-- Wave audio starts only on request. The pause control remembers the motion preference. Without an explicit selection, the page follows the system setting. The water renderer rests when the scene leaves the viewport.
-- The playground has four covers with independent links and play controls. The viewing mode hides the interface until you close it or press Escape. Without JavaScript, the island selector links to each entry and the four sites remain accessible.
+- Choose a landmark on the sea chart, open the illustrated index, or navigate with the arrow keys. Swipe left or right in close-up, or press Escape to return. Zoom in and drag to explore. At the original scale the corner control hides the interface.
+- Separate desktop and portrait maps use individual coast, light and waterfall masks. WebGL creates ripples, moving foam and warm reflections. The lights and mist also work without WebGL. See the [art direction and source prompts](docs/archipelago.md).
+- Wave audio starts on request. The motion preference follows the system until changed and is stored locally. The ocean renderer rests when the map leaves the viewport.
+- Each of the four covers has an independent site link and a play control. When scripts are unavailable the map markers lead to the corresponding entries. The original photograph by Pramod Tiwari remains in the darkroom.
 
 ## Open Islands
 
@@ -70,15 +70,16 @@ The default development and Sites build commands use `vinext`. `build:pages` use
 │   ├── page.tsx                  # Collection and footer
 │   ├── islands.ts                # Island and experiment data
 │   ├── voyage.tsx                # Scene selector, navigation and launch controls
-│   ├── seascape.tsx, tides.ts    # Light sources and wave rendering
+│   ├── cartography.tsx           # Terrain, beacons and coastal courses
+│   ├── atlas-ocean.ts            # WebGL water and waterfall rendering
 │   ├── sea-sound.tsx             # Synthesized surf
 │   ├── catalogue-motion.tsx      # Motion preferences
-│   ├── instrument.tsx            # Moon dial, island seals and draggable navigation
+│   ├── instrument.tsx            # Island emblems
 │   ├── playable-cover.tsx        # Embedded and expanded play sessions
 │   ├── play/                     # Game engines and shared utilities
 │   ├── globals.css               # Typography, navigation and responsive layout
 │   ├── gallery.css               # Interactive collection and footer
-│   ├── seascape.css              # Art direction, light and atmosphere
+│   ├── atlas.css                 # Sea chart, close-ups and index
 │   ├── layout.tsx                # Metadata and style entry point
 │   ├── fonts/                    # Local fonts and licenses
 │   └── chatgpt-auth.ts           # Reserved ChatGPT auth helper

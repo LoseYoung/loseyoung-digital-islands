@@ -19,14 +19,16 @@ test("Sites server-renders the entire catalogue and safe navigation without Java
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
   const html = await response.text();
   assertCatalogue(html);
-  assert.match(html, /https:\/\/loseyoung-digital-islands\.lzy793222567\.chatgpt\.site\/nocturnes\/photos\.webp/);
+  assert.match(html, /content="https:\/\/loseyoung-digital-islands\.lzy793222567\.chatgpt\.site\/archipelago\.webp"/);
   assert.doesNotMatch(html, /untrusted\.example|portal\.example/);
-  assert.match(html, /src="\/nocturnes\/photos\.webp"/);
+  assert.match(html, /src="\/archipelago\.webp"/);
+  assert.match(html, /srcset="\/archipelago-portrait\.webp"/i);
 });
 
 test("keeps imagery, fonts and reduced-motion fallback local", async () => {
   await Promise.all([
     ...["photos", "faerie", "gridwake", "roamisle", "studies"].map(name => `public/nocturnes/${name}.webp`),
+    "public/archipelago.webp", "public/archipelago-portrait.webp",
     "public/moonlit-ocean-pramod-tiwari.jpg", "public/photos-island.png",
     "public/faerie-britain.png", "public/gridwake.png", "app/fonts/OFL.txt",
     "app/fonts/cormorant-garamond-regular.ttf", "app/fonts/cormorant-garamond-italic.ttf",

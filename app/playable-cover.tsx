@@ -95,7 +95,7 @@ export default function PlayableCover({ island, basePath }: { island: Island; ba
         <img src={`${basePath}/nocturnes/studies.webp`} alt={island.coverAlt} width="1586" height="992" loading="lazy" decoding="async" />
       </a>
       <button ref={launch} type="button" className="cover-launch" hidden={!ready || active || !name} onClick={start} aria-expanded={active} aria-controls={`play-${island.id}`}>
-        <Icon name="play" size={16} /> {requested ? "继续游玩" : "开始试玩"}<span className="sr-only"> {name}</span>
+        <span aria-hidden="true" className="play-mark"><Icon name="play" size={16} /></span> {requested ? "继续游玩" : "开始试玩"}<span className="sr-only"> {name}</span>
       </button>
       <dialog ref={dialog} className="cover-playground" id={`play-${island.id}`} hidden={!active} aria-label={`${island.name} · ${name}封面实验`} data-play-surface
         onCancel={e => { e.preventDefault(); if (expanded) setExpanded(false); else close(); }}>
