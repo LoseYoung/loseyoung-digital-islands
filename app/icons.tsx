@@ -1,4 +1,5 @@
 const strokes = {
+  focus: <><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path d="M6 14q3-1 6 0t6 0"/><path d="M9 11a3 3 0 0 1 6 0"/></>,
   compass: <><circle cx="12" cy="12" r="9.25" /><path d="m16.7 7.3-2.8 6.6-6.6 2.8 2.8-6.6 6.6-2.8Z" /><path fill="currentColor" d="m16.7 7.3-2.8 6.6-3.8-3.8Z" /></>,
   play: <path d="M7.5 4.8 19 12 7.5 19.2z" fill="currentColor" strokeWidth="1" />,
   pause: <path strokeWidth="2" d="M8.5 6v12m7-12v12" />,
@@ -17,14 +18,14 @@ export function Icon({ name, size = 20 }: { name: keyof typeof strokes; size?: n
 export function Brand() {
   return (
     <a className="brand" lang="en" href="#top" aria-label="Digital Islands 首页">
-      <svg width="46" height="44" viewBox="0 0 48 44" fill="none" aria-hidden="true">
-        <g stroke="currentColor" strokeWidth="1.3" strokeLinecap="round">
-          <path d="M8 25a16 16 0 1 1 32 0M2 29q9-4 20-.3T46 28M7 34q7-3 16 0t18-.7M14 39q4-2 10 0t10-.5" />
-          <path d="m6 26 9-5 4 2 8-6 5 4 3-.5 7 5.5" />
+      <svg width="44" height="44" viewBox="0 0 50 50" fill="none" aria-hidden="true">
+        <g stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 32a21 21 0 1 1 40 0M3 33l12-5 5 1 8-7 6 6 4-1 9 6"/>
+          <path d="M4 35q10-2 21 0t21 0M9 40q8-2 16 0t16 0M17 45q5-1 9 0t7 0"/>
         </g>
-        <path d="M18 8q.6 5.5 5.5 6-5 .5-5.5 6-.5-5.5-5.5-6 5-.5 5.5-6Z" fill="currentColor" />
+        <path d="M20 9q.6 7 6 7-5 .5-6 7-1-6-6-7 5-.5 6-7Z" fill="currentColor"/>
       </svg>
-      Digital Islands
+      <span>Digital <i>Islands</i></span>
     </a>
   );
 }

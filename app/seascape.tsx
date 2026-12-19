@@ -3,6 +3,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { islands, sceneUrl } from "./islands";
 import { motionAllowed } from "./play/runtime";
+import { Astrolabe } from "./instrument";
 import { beginTides } from "./tides";
 
 export default function Seascape({ current }: { current: number }) {
@@ -55,7 +56,7 @@ export default function Seascape({ current }: { current: number }) {
 
   return (
     <div className="seascape" aria-hidden="true" ref={stage}>
-      <div className="panorama">
+      <div className="panorama" data-island={id}>
         {islands.map((island, index) =>
           <div className="scene" key={island.id} data-scene={island.id} data-active={index === current}>
             <img src={sceneUrl(island.id)} width={1672} height={941} alt="" draggable={false} fetchPriority={index === 0 ? "high" : "low"}/>
@@ -67,6 +68,10 @@ export default function Seascape({ current }: { current: number }) {
             <div className="moon-haze"/>
           </div>
         )}
+        <Astrolabe index={current} />
+        <div className="still-water">
+          <img src={sceneUrl(id)} alt="" />
+        </div>
         <canvas className="tide" ref={water} />
         <div className="sea-glimmer" key={id} />
         <div className="fog"/>

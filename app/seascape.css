@@ -1,14 +1,17 @@
 /* The panoramic plate, water surface and light sources share a coordinate space. */
 .seascape { position: absolute; inset: 0; z-index: -1; container-type: size; overflow: hidden; background: #020b15; pointer-events: none; }
 .panorama {
-  position: absolute; width: max(100%, 177.7cqh); aspect-ratio: 1672 / 941;
-  left: 72%; top: 56%; transform: translate(-72%,-56%);
+  position:absolute; width:clamp(217cqh,161%,244cqh); aspect-ratio:1672/941;
+  left:50%; top:21%; transform:translate(-68.75%,-34%); transition:top 1.3s var(--ease),left 1s var(--ease);
 }
+.panorama[data-island="faerie"] { top:calc(21% + clamp(7.94cqh,5.89vw,8.94cqh)); }
+.panorama[data-island="faerie"] .astrolabe { top:27.5%; }
 .scene, .scene img, .seascape::after, .sea-glimmer, .constellation { position: absolute; inset: 0; width: 100%; height: 100%; }
 .scene { opacity: 0; transition: opacity 1.15s ease-in-out; }
-.scene[data-active="true"] { opacity: 1; }
+.scene[data-active="true"] { opacity: 1; transition-timing-function:cubic-bezier(.3,.15,.4,1); }
 .scene[data-active="false"] * { animation-play-state: paused; }
-.seascape::after { content: ""; background: linear-gradient(0deg, #020b16fa 0%, #020b16e8 9%, #020b1670 21%, transparent 34%), linear-gradient(90deg,#01091755,transparent 57%); }
+.seascape::after { content:""; background:linear-gradient(180deg,transparent 30%,#02091580 44%,#030f1ca3 55%,#030e1938 63%,transparent 73%,#020b16a3 86%,#030c16 100%),linear-gradient(90deg,#01081833,transparent 20% 80%,#01081833); transition:opacity .7s; }
+[data-quiet=true] .seascape::after { opacity:0; }
 .moon-haze { position: absolute; width: 25%; aspect-ratio: 1; left: 68.75%; top: 34%; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(closest-side,#ffebcd17 21%, #bbd3f53b 26%,#a4c8ed12 48%,transparent); animation: glow 7s ease-in-out infinite alternate; }
 [data-scene="faerie"] .moon-haze { top: 27.4%; }
 @keyframes glow { from { opacity: .35; } to { opacity: .95; } }
@@ -28,7 +31,9 @@
 .fireflies { position:absolute; left: 69%; top: 40%; width: 24%; height: 20%; }
 .fireflies i { position:absolute; width: 3px; height: 3px; border-radius: 50%; background: #ffeeb9; box-shadow: 0 0 8px 2px #ffc85a99; animation: firefly 8s ease-in-out infinite; }
 @keyframes firefly { 0%,100% { opacity:0; } 38% { opacity:1; transform:translate(18px,-28px); } 75% { opacity:.5; transform:translate(-6px,-45px); } }
+.still-water { display:none; }
 .tide { display: block; position: absolute; top: 64%; left: 0; width: 100%; height: 36%; opacity: 0; mask-image: linear-gradient(transparent,#000 13%); transition: opacity .26s ease-out; }
+.tide[data-running] + .sea-glimmer { visibility:hidden; }
 .tide[data-running] { opacity: 1; transition-duration: .8s; }
 .sea-glimmer { left: 44%; top: 64%; width: 50%; height: 36%; transform-origin: 50% top; mask-image: radial-gradient(ellipse at 49% 0%, black 0%,transparent 65%); background: repeating-radial-gradient(ellipse 200% 6% at 70% 0, transparent 0%, #c5e2ff22 8%, transparent 14%); animation: water-drift 3s ease-in-out infinite alternate; }
 @keyframes water-drift { 0% { transform: scaleY(.84) translateX(-3%); opacity: .25; } 100% { transform: scaleY(1.2) translateX(3%); opacity: .95; } }
@@ -46,12 +51,22 @@
   10%,100% { transform: rotate(-28deg) translateX(-33vw); opacity: 0; }
 }
 .seascape[data-still="true"] *,.seascape[data-still="true"] *::before { animation-play-state: paused !important; }
-@media (min-width:761px) and (max-aspect-ratio: 5/4) {
-  .panorama { width: 142cqh; top: 49%; }
-  .seascape::after { background: linear-gradient(transparent 55%, #020b16 88%),linear-gradient(90deg, #020b1666,transparent 60%),linear-gradient(#020b16 8%, transparent 18%); }
+
+@media (min-aspect-ratio: 3/2) and (min-width:761px) {
+  .panorama { mask-image:linear-gradient(90deg,transparent 36%,black 49%,black 91%,transparent); }
+  .seascape { background:linear-gradient(#030c17,#0b1c2f 55%,#051323 66%,#020b15); }
 }
-@media(max-width:760px) {
-  .panorama { width: max(105%,104cqh); top: 2.5%; left: 100%; transform: translateX(-96%); }
-  .seascape::after { background: linear-gradient(#020b16 2.5%, transparent 14%,transparent 37%,#030b1573 47%, #020b16 61%); }
-  .beacon i { width: 70cqw; }
+@media (max-width:760px) {
+  .panorama { width:max(161%,min(177cqh,288cqw)); top:23%; }
+  .panorama[data-island="faerie"] { top:calc(23% + min(6.46cqh,10.54cqw)); }
+  .seascape::after { background:linear-gradient(#030c1675,transparent 27%,#020a178c 40%,#030d17a1 48%,#0615253d 57%,transparent 61%,#030c16a6 79%,#030c16 100%); }
+  .beacon i { width:75cqw; }
+  .panorama { --end:77cqh; }
+  .panorama::after { content:""; position:absolute; inset:0 0 auto; height:12%; background:linear-gradient(#020b15,transparent); }
+  .panorama[data-island="faerie"] { --end:calc(77cqh - min(6.46cqh,10.54cqw)); }
+  .tide,.still-water { height:max(36%,var(--end) - 30% + 2px); }
+  .still-water { display:block; position:absolute; top:64%; width:100%; overflow:hidden; mask-image:linear-gradient(transparent,black 10%); }
+  .still-water img { position:absolute; width:100%; height:277.778%; bottom:0; }
+  [data-quiet=true] .panorama { left:min(50%,max(42%,100% - 55cqh)); }
+
 }

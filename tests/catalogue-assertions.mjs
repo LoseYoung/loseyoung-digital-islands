@@ -8,8 +8,10 @@ export function assertCatalogue(html) {
   for (const copy of [
     "Digital Islands", "Photos Island", "Faerie Britain Echoes", "Gridwake", "RoamIsle",
     "Island Playground", "进入岛屿", "暗房显影", "林间符文", "六点瞄准", "旅行路线纸",
-    "Somewhere between", "real and", "imagined.", "LoseYoung",
+    "互动展厅", "LoseYoung",
   ]) assert.ok(text.includes(copy), `缺少目录内容：${copy}`);
+  assert.doesNotMatch(document, /id="about"|我是 LoseYoung|照片里有我走过的地方/);
+  assert.match(document, /class="astrolabe"/);
   assert.doesNotMatch(text, /THREE ISLANDS ONLINE|把灵感，安放在|Building your site/);
   for (const host of [
     "photos-island.lzy793222567.chatgpt.site",
@@ -26,7 +28,7 @@ export function assertCatalogue(html) {
   }
   const ids = new Set([...document.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
   for (const [, id] of document.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.has(id), `页内链接不存在：#${id}`);
-  for (const id of ["top", "islands", "about", "photos", "faerie", "gridwake", "roamisle"]) {
+  for (const id of ["top", "islands", "photos", "faerie", "gridwake", "roamisle"]) {
     assert.ok(ids.has(id), `缺少页内位置：${id}`);
   }
   assert.equal([...document.matchAll(/class="stop"[^>]+href="#/g)].length, 4, "无脚本时保留四个岛屿锚点");

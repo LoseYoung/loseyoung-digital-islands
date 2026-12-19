@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./seascape.css";
-import "./ambient-background.css";
 import "./playgrounds.css";
 import "./aim-trainer.css";
 import "./craft-playgrounds.css";
 import "./interactive-journeys.css";
+import "./instrument.css";
 import "./gallery.css";
 
 const title = "Digital Islands · LoseYoung";
-const description = "数字岛屿 · LoseYoung 的私人作品集。在月下海面，探访照片岛、妖精国余响、栅域余烬和途屿，试玩每座岛屿的互动作品。";
+const description = "LoseYoung 数字岛屿。照片岛、妖精国余响、栅域余烬、途屿与互动展厅。";
 // Use the configured Pages URL or the known Sites origin; never trust request host headers.
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://loseyoung-digital-islands.lzy793222567.chatgpt.site").replace(/\/$/, "");
 

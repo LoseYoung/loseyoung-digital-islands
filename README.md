@@ -31,10 +31,10 @@ The covers now remember the current session: close, scroll away, or switch tabs 
 
 ## Current Experience
 
-- Choose an island using a thumbnail, the left and right arrow keys or a horizontal swipe over the night sky. The scene, title, website link and playable piece change together.
-- The lighthouse, forest ruins, outpost and sailboat share a moonlit horizon. WebGL animates the water and responds to taps. CSS keeps the lights and mist moving when WebGL is unavailable. The original photograph by Pramod Tiwari remains in the darkroom.
+- Tap the moon, drag the curved selector, choose a seal, swipe the sky or use the left and right arrow keys. The full-screen index provides direct access to every scene and the playground. The scene, title, website link and playable piece change together.
+- The lighthouse, forest ruins, outpost and sailboat share a moonlit horizon. Three wave scales shape the WebGL reflections. Pointer movement, taps and skipping stars disturb the water. CSS keeps the lights and mist moving when WebGL is unavailable. The original photograph by Pramod Tiwari remains in the darkroom.
 - Wave audio starts only on request. The pause control remembers the motion preference. Without an explicit selection, the page follows the system setting. The water renderer rests when the scene leaves the viewport.
-- The playground has four covers with independent links and play controls. On desktop, moving the pointer between covers disturbs a transparent ripple surface. Without JavaScript, the island selector links to each entry and the four sites remain accessible.
+- The playground has four covers with independent links and play controls. The viewing mode hides the interface until you close it or press Escape. Without JavaScript, the island selector links to each entry and the four sites remain accessible.
 
 ## Open Islands
 
@@ -55,7 +55,7 @@ Island names, descriptions, covers, and destinations are maintained centrally in
 | Routing / Rendering | Next.js 16.2.6 App Router; vinext 0.0.50 on the Sites build path |
 | Build | Vite 8.0.13, Cloudflare Vite plugin |
 | Styling | Custom CSS, Tailwind CSS 4.2.1 / PostCSS |
-| Motion | CSS Transform / Opacity, IntersectionObserver, requestAnimationFrame, WebGL water, WebGL2 pointer ripples, Web Audio |
+| Motion | CSS Transform / Opacity, IntersectionObserver, requestAnimationFrame, WebGL water and wakes, Web Audio |
 | Hosting | OpenAI Sites / Cloudflare Workers, GitHub Pages |
 | Checks | ESLint 9, Node.js built-in test runner |
 | Optional foundation | Drizzle ORM / Kit, Cloudflare D1 / R2, ChatGPT auth helper |
@@ -67,13 +67,13 @@ The default development and Sites build commands use `vinext`. `build:pages` use
 ```text
 .
 ├── app/
-│   ├── page.tsx                  # Collection, about and footer
+│   ├── page.tsx                  # Collection and footer
 │   ├── islands.ts                # Island and experiment data
 │   ├── voyage.tsx                # Scene selector, navigation and launch controls
 │   ├── seascape.tsx, tides.ts    # Light sources and wave rendering
 │   ├── sea-sound.tsx             # Synthesized surf
 │   ├── catalogue-motion.tsx      # Motion preferences
-│   ├── fluid-cursor.tsx          # Interactive ripples below the hero
+│   ├── instrument.tsx            # Moon dial, island seals and draggable navigation
 │   ├── playable-cover.tsx        # Embedded and expanded play sessions
 │   ├── play/                     # Game engines and shared utilities
 │   ├── globals.css               # Typography, navigation and responsive layout

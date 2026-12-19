@@ -14,7 +14,7 @@ export function mountStar(host: HTMLElement, report: (message: string) => void) 
   let pointer: number | null = null, dragged = false, origin: Point = { x: .82, y: .14 };
   let samples: { point: Point; time: number }[] = [];
   let suppressClick = false;
-  const goal = { x: .43, y: .73 };
+  const goal = { x: .5, y: .73 };
   const drawGoal = (alpha = .24) => {
     ctx.strokeStyle = `rgba(215,226,200,${alpha})`; ctx.lineWidth = 1;
     ctx.setLineDash([3, 8]); ctx.beginPath(); ctx.ellipse(goal.x * width, goal.y * height, width * .045, height * .024, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
@@ -79,7 +79,13 @@ export function mountStar(host: HTMLElement, report: (message: string) => void) 
     // 按时间推进，而不是按帧数；卡顿时可跨过多段，但每个落点只触发一次。
     while (index < plan.length && now - hopStart >= plan[index].duration * 1000) {
       hopStart += plan[index].duration * 1000;
-      rings.push({ ...plan[index].to, at: hopStart, scale: 1 - index * .085 }); index++;
+      const point = plan[index].to;
+      rings.push({ ...point, at: hopStart, scale: 1 - index * .085 });
+      const rect = host.getBoundingClientRect();
+      window.dispatchEvent(new CustomEvent("island-splash", {
+        detail: { x: rect.left + point.x * width, y: rect.top + point.y * height },
+      }));
+      index++;
     }
     drawGoal(busy ? .23 : .1); drawRings(now);
     if (index < plan.length) {
@@ -102,7 +108,7 @@ export function mountStar(host: HTMLElement, report: (message: string) => void) 
       // 减少动态效果时提供等价结果和静态落点，不强行播放飞行。
       rings = plan.map((hop, i) => ({ ...hop.to, at: hopStart - 500, scale: 1 - i * .085 }));
       drawRings(hopStart); restore(); busy = false;
-      report(`静态模式：这次投掷落水 ${plan.length} 次。开启 Motion 后可观看完整轨迹。`); return;
+      report(`静态模式：这次投掷落水 ${plan.length} 次。开启动效后可观看轨迹。`); return;
     }
     busy = true; button.dataset.flying = "true"; button.setAttribute("aria-busy", "true");
     report("星光正掠过海面……"); frame = requestAnimationFrame(render);

@@ -84,7 +84,7 @@ export default function PlayableCover({ island, basePath }: { island: Island; ba
   const start = () => {
     window.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: island.id }));
     activeRef.current = true;
-    if (!requested) setStatus("正在唤醒这个小世界……");
+    if (!requested) setStatus("正在载入……");
     setRequested(true); setActive(true);
   };
   return (
@@ -93,7 +93,6 @@ export default function PlayableCover({ island, basePath }: { island: Island; ba
       onPointerDown={e => { if (active) e.stopPropagation(); }} onPointerMove={e => { if (active) e.stopPropagation(); }}>
       <a className="cover-still" href={island.url} target="_blank" rel="noopener noreferrer" aria-label={`${island.name} · 在新标签页打开`} inert={active} aria-hidden={active || undefined}>
         <img src={`${basePath}/nocturnes/studies.webp`} alt={island.coverAlt} width="1586" height="992" loading="lazy" decoding="async" />
-        <span className="still-name" lang="en">{island.name}</span>
       </a>
       <button ref={launch} type="button" className="cover-launch" hidden={!ready || active || !name} onClick={start} aria-expanded={active} aria-controls={`play-${island.id}`}>
         <Icon name="play" size={16} /> {requested ? "继续游玩" : "开始试玩"}<span className="sr-only"> {name}</span>

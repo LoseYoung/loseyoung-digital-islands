@@ -70,6 +70,6 @@ export default function SeaSound() {
   return <button className="sound" type="button" onClick={toggle} aria-pressed={playing} disabled={failed}
     aria-label={failed ? "当前浏览器无法播放" : playing ? "关闭海浪声" : "开启海浪声"} title={playing ? "关闭海浪声" : "开启海浪声"}>
     <span className="waveform" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/></span>
-    <span lang="en">{failed ? "Unavailable" : playing ? "Sound on" : "Sound off"}</span>
+    <span className="sound-text">{failed ? "无法播放" : playing ? "海浪声已开" : "海浪声"}</span>
   </button>;
 }
