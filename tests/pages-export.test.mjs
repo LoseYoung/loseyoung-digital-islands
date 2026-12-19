@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import test from "node:test";
-import { assertCatalogue, works } from "./catalogue-assertions.mjs";
+import { assertCatalogue, works, initialWorks, thumbs } from "./catalogue-assertions.mjs";
 
 const output = resolve("out");
 const repository = process.env.GITHUB_REPOSITORY || "LoseYoung/loseyoung-digital-islands";
@@ -36,8 +36,10 @@ test("Pages 的图片、脚本和样式均能在发布子目录中找到", async
     assert.ok(file.startsWith(output + "/") || file.startsWith(output + "\\"), "资源不能越出发布目录");
     await access(file);
   }
-  for (const filename of ["breach.webp", ...works]) {
-    assert.ok(resources.includes(`${basePath}/${filename}`), `缺少作品或背景引用：${filename}`);
+  // 其余场景在用户选择时才请求高清版。全部高清图仍须随站点发布。
+  for (const filename of works) await access(resolve(output,filename));
+  for (const filename of ["breach.webp", ...initialWorks, ...thumbs]) {
+    assert.ok(html.includes(`${basePath}/${filename}`), `缺少作品或背景引用：${filename}`);
     await access(resolve(output, filename));
   }
   assert.ok(resources.includes(`${basePath}/mark.svg`), "站点图标缺少发布子路径");

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import test from "node:test";
-import { assertCatalogue, works } from "./catalogue-assertions.mjs";
+import { assertCatalogue, works, initialWorks, thumbs } from "./catalogue-assertions.mjs";
 
 async function render() {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
@@ -23,12 +23,12 @@ test("Sites server-renders the entire catalogue and safe navigation without Java
   assert.doesNotMatch(html, /untrusted\.example|portal\.example/);
   assert.match(html, /src="\/breach\.webp"/);
   assert.match(html, /srcset="\/breach-tall\.webp"/i);
-  for (const image of works) assert.ok(html.includes(`src="/${image}"`), `Missing artwork: ${image}`);
+  for (const image of [...initialWorks,...thumbs]) assert.ok(html.includes(`/${image}`), `Missing artwork: ${image}`);
 });
 
 test("keeps imagery, fonts and reduced-motion fallback local", async () => {
   await Promise.all([
-    ...works.map(image => `public/${image}`),
+    ...[...works,...thumbs].map(image => `public/${image}`),
     "public/mark.svg", "public/breach.webp", "public/breach-tall.webp",
     "app/fonts/OFL.txt", "app/fonts/OFL-serif-sc.txt", "app/fonts/noto-serif-sc.woff2",
     "app/fonts/cormorant-garamond-regular.ttf", "app/fonts/cormorant-garamond-italic.ttf",

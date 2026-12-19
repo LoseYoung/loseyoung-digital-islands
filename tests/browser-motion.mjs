@@ -175,6 +175,19 @@ async function tour(mobile) {
   console.log(name+" navigation, gestures, lightboxes and motion passed");
 }
 try {
+  // 暂缓高清原图下载，验证响应式首屏在慢网下也有完整的内嵌画面。
+  const cold=await browser.newPage({viewport:{width:1280,height:800}});
+  const blocks=[];
+  await cold.route("**/breach*.webp",route=>{ blocks.push(route); });
+  await cold.goto(url,{waitUntil:"domcontentloaded"});
+  await cold.locator(".tools").waitFor();
+  await cold.waitForFunction(()=>getComputedStyle(document.querySelector(".exposure")).backgroundImage.includes("data:image/webp"));
+  await sleep(1150);
+  await shot(cold,"early");
+  assert.ok(blocks.length);
+  for(const block of blocks) await block.continue();
+  await cold.locator(".sea[data-running=true]").waitFor({timeout:45000});
+  await cold.close();
   await tour(false);
   await tour(true);
   for (const [width,height,config] of [[320,568,{javaScriptEnabled:false}],[768,1024,{reducedMotion:"reduce"}],
@@ -187,7 +200,7 @@ try {
     assert.equal(await page.locator(".front").evaluate(n=>getComputedStyle(n).position),"relative");
     await page.locator(".read").click();
     if(config.javaScriptEnabled===false) {
-      await page.waitForURL(/#photos$/);
+      await page.waitForURL(/#photos$/,{waitUntil:"commit"});
       // 禁用脚本后，测试端直接轮询布局，避免依赖页面里的 requestAnimationFrame。
       const anchor=page.locator("#photos");
       for(let i=0;i<40 && Math.abs((await anchor.boundingBox()).y)>=2;i++) await sleep(50);

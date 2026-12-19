@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode, type PointerEvent } from "react";
-import { islands, basePath, art, type Island } from "./islands";
+import { islands, basePath, thumb, type Island } from "./islands";
 import { Icon } from "./icons";
 import { beginOcean } from "./silver-sea";
 import { constellation } from "./constellation";
@@ -121,7 +121,7 @@ export default function Opening({children}:{children:ReactNode}) {
     }}>
       <div className="exposure" aria-hidden="true">
         <picture><source media="(max-aspect-ratio: 1/1)" srcSet={basePath+"/breach-tall.webp"}/>
-          <img className="plate" width="1839" height="855" fetchPriority="high" src={basePath+"/breach.webp"} alt=""/>
+          <img className="plate" width="1839" height="855" decoding="async" fetchPriority="high" src={basePath+"/breach.webp"} alt=""/>
         </picture>
         <canvas className="sea"/>
         <div className="meteor"/><div className="meteor far"/>
@@ -137,7 +137,7 @@ export default function Opening({children}:{children:ReactNode}) {
               aria-label={work.title+" · 在新标签页打开"} onPointerMove={landmark}>
           <Insignia name={work.id}/>
           <span>{work.title}<small lang="en">{work.name}</small></span>
-          <div className="loupe" aria-hidden="true"><img src={art(work.image)} alt="" loading="lazy"/></div>
+          <div className="loupe" aria-hidden="true"><img src={thumb(work.image)} alt="" loading="lazy" fetchPriority="low"/></div>
         </a>)}
       </nav>
     </section>

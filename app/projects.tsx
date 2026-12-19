@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, type ReactNode } from "react";
-import { islands,art,type Island } from "./islands";
+import { islands,art,thumb,type Island } from "./islands";
 import { Icon } from "./icons";
 
 function Visit({work,children}:{work:Island;children:ReactNode}) {
@@ -112,12 +112,12 @@ function Portfolio({work,stills}:{work:Island;stills:string[][]}) {
   }}>
     <div className="frame">
       <Zoom src={art(id)} title={title} gallery={{index:current,count:stills.length,step}}>
-        <img key={id} src={art(id)} alt={alt} loading="lazy" decoding="async"/>
+        <img key={id} src={art(id)} alt={alt} style={{backgroundImage:"url("+thumb(id)+")"}} loading="lazy" decoding="async"/>
       </Zoom>
     </div>
     <figcaption className="choices" aria-label={work.title+"画面"} hidden={!ready}>
       {stills.map(([slug,name],i)=><button key={slug} onClick={()=>show(i)} aria-pressed={current===i}>
-        <img alt="" src={art(slug)} loading="lazy" decoding="async"/><span>{name}</span>
+        <img alt="" src={thumb(slug)} loading="lazy" fetchPriority="low" decoding="async"/><span>{name}</span>
       </button>)}
     </figcaption>
   </figure>;
@@ -165,8 +165,8 @@ export function Projects() {
       <Portfolio work={gridwake} stills={arenas}/>
     </section>
     <section className="panel travel" id="roamisle" aria-label={roam.title}>
-      <figure className="river">
-        <img width="1000" height="1333" src={art("river")} alt="漓江上的山峰与浅滩" loading="lazy"/>
+      <figure className="river" style={{backgroundImage:"url("+thumb("river")+")"}}>
+        <img width="1000" height="1333" src={art("river")} alt="漓江上的山峰与浅滩" loading="lazy" fetchPriority="low"/>
         <figcaption>© Mgmoscatello · <a href="https://commons.wikimedia.org/wiki/File:Guilin_li_river.jpg" target="_blank" rel="noopener noreferrer">Guilin li river</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a></figcaption>
       </figure>
       <div className="project-copy">

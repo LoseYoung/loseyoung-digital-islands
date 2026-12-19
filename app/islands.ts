@@ -1,4 +1,5 @@
 export const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+export const thumb = (name:string) => basePath + "/thumbs/" + name + ".webp";
 export const art = (name:string) => basePath + "/works/" + name + (name === "river" ? ".jpg" : ".webp");
 
 export const islands = [

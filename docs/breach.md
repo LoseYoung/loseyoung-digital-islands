@@ -12,6 +12,10 @@ Sky occupies 65% of image. At top a very dark navy night sky with sparse very su
 
 Recompose this exact scene as a striking tall portrait 9:19 fine art photograph to be used in a cinematic mobile website. Keep the same majestic humpback whale out of water suspended in the sky, pointing to the upper LEFT, its luminous ribbed body, shimmering constellations on the skin, trailing stardust off its tail and fine long strands of water pouring down, keep the same near black Prussian blue night sky and silver-blue moonlight shimmering on a dark blue sea. Adjust framing for vertical composition only. Whale in the MIDDLE of the frame with a beautiful dynamic silhouette, curving, head rising towards top left, complete whale from left to right spanning full width of canvas between y=31% from top and 62% from top. Essential that there is ample empty almost black starry sky above the whale, upper 30% completely empty for a title I'll add later (NO letters). Small silhouetted rocky sea stacks and pine trees in mist on the very distant horizon. Horizon at y=65% from top. Ample dark sea in bottom 35% with atmospheric silver highlights in the waves fading to near-black in the foreground. Beautiful high-end marine photography, night, minimal, poetic, contrast, restrained color grading, photoreal hyperdetail, consistent elegant starlit and misty appearance. No text, NO moon, without logos or typography, NO UI elements. Vertical full bleed 9:19.
 
+## 首屏预览和缩略图
+
+更换原画或作品后，在项目根目录执行 `node scripts/preview-images.mjs`。它使用 Sharp 生成嵌在样式里的横竖幅小图和 `public/thumbs` 下的预览图。主图仍由浏览器按屏幕比例优先下载，预览图在传输期间填满背景。
+
 ## 作品来源
 
 - 照片岛的[《东京塔》](https://photos-island.lzy793222567.chatgpt.site/photos/caa36e61-746d-4822-81d6-dd4326dbd1b7)，使用公开展览的 640 × 960 预览图。光点的落点按红色桁架和照片的局部对比度采样。

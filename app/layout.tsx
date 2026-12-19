@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./plates.css";
 import "./projects.css";
 
 const title = "Digital Islands · LoseYoung";

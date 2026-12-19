@@ -11,6 +11,8 @@ export const works = [
   "tokyo.webp", "forest.webp", "meadow.webp", "court.webp",
   "echo.webp", "relay.webp", "docks.webp", "garden.webp", "river.jpg",
 ].map(file => "works/" + file);
+export const initialWorks = ["works/tokyo.webp","works/forest.webp","works/echo.webp","works/river.jpg"];
+export const thumbs = works.map(file=>file.replace("works/","thumbs/").replace(".jpg",".webp"));
 
 export function assertCatalogue(html) {
   const document = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
